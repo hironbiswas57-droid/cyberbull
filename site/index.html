@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="Public Cyberbull integration bundle catalogue.">
+    <title>Cyberbull integrations</title>
+    <style>
+      :root { color-scheme: light dark; font: 16px/1.5 system-ui, sans-serif; }
+      body { margin: 0; background: #101820; color: #eef4f8; }
+      main { max-width: 860px; margin: 0 auto; padding: 3rem 1.5rem; }
+      h1 { font-size: clamp(2rem, 6vw, 3.4rem); margin-bottom: .4rem; }
+      .notice { border-left: 4px solid #ffb454; padding: .8rem 1rem; background: #202b34; }
+      ul { padding: 0; list-style: none; }
+      li { display: flex; justify-content: space-between; gap: 1rem; padding: 1rem; margin: .6rem 0; border: 1px solid #40515e; border-radius: .7rem; overflow-wrap: anywhere; }
+      a { color: #7dd3fc; }
+      .empty { color: #b7c6d1; }
+      @media (max-width: 540px) { li { flex-direction: column; } }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Cyberbull integrations</h1>
+      <p>Committed ZIP packages are listed here after the next Render deployment.</p>
+      <p class="notice">This catalogue is public. Do not upload API keys, credentials, private collaborator files, or personal data.</p>
+      <h2>Available packages</h2>
+      <ul id="packages" aria-live="polite"><li class="empty">Loading packages…</li></ul>
+    </main>
+    <script>
+      const packageList = document.querySelector("#packages");
+
+      function showMessage(message) {
+        const item = document.createElement("li");
+        item.className = "empty";
+        item.textContent = message;
+        packageList.replaceChildren(item);
+      }
+
+      fetch("/integrations/index.json", { cache: "no-store" })
+        .then((response) => {
+          if (!response.ok) throw new Error("Package catalogue is unavailable.");
+          return response.json();
+        })
+        .then((packages) => {
+          packageList.replaceChildren();
+          if (!packages.length) {
+            showMessage("No integration ZIPs have been added yet.");
+            return;
+          }
+          for (const bundle of packages) {
+            const item = document.createElement("li");
+            const label = document.createElement("span");
+            const link = document.createElement("a");
+            label.textContent = bundle.path;
+            link.href = bundle.url;
+            link.download = bundle.name;
+            link.textContent = "Download ZIP";
+            item.append(label, link);
+            packageList.append(item);
+          }
+        })
+        .catch(() => showMessage("Could not load the package catalogue. Try again after the next deployment."));
+    </script>
+  </body>
+</html>

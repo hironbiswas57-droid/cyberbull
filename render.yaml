@@ -1,0 +1,7 @@
+services:
+  - type: web
+    name: cyberbull-integrations
+    runtime: static
+    buildCommand: node scripts/build-site.mjs
+    staticPublishPath: dist
+    autoDeployTrigger: off

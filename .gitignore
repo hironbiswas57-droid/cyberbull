@@ -1,5 +1,6 @@
 # Locally received exchange batches
 Incoming/
+dist/
 
 # Common local secrets and credentials
 .env
