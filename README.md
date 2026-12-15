@@ -2,6 +2,8 @@
 
 Cyberbull is a defensive operations prototype with a TypeScript dashboard and simulated model, code, mail, network, and device signals. The UI uses a calm navy, green, and warm-neutral palette. All detections and control changes are demonstrations.
 
+Live demo: https://cyberbull-defense-console.onrender.com
+
 [![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https%3A%2F%2Fgithub.com%2Fhironbiswas57-droid%2Fcyberbull)
 
 ## Run locally
