@@ -1,37 +1,36 @@
 # Cyberbull
 
-Cyberbull is an early defensive operations prototype. It provides a dashboard, a small Node.js JSON API, and simulated policy events for model guardrails, repository integrity, mail abuse signals, network services, data services, and endpoints.
+Cyberbull is a defensive operations prototype with a TypeScript dashboard and simulated model, code, mail, network, and device signals. The UI uses a calm navy, green, and warm-neutral palette. All detections and control changes are demonstrations.
 
 [![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https%3A%2F%2Fgithub.com%2Fhironbiswas57-droid%2Fcyberbull)
 
 ## Run locally
 
-Requires Node.js 20 or later. From this directory:
+Requires Node.js 20 or later. In this directory, run:
 
-    npm run dev
+    npm ci
+    npm run build
 
-Open http://localhost:3000. Local demo controls work without a token. State is held in memory and resets when the process restarts.
+The built static dashboard is in dist/. For a local Node demo server, run npm start after building. The browser interactions use local in-memory demo data; refreshing the page resets them. A small optional JSON API starter remains in server.mjs, but the static dashboard does not call it.
 
-## Render deployment
+## Render static site
 
-The Render Blueprint creates a Node web service and serves the dashboard and API together. The service binds to Render's PORT and provides /healthz. The deploy button can create the service from this repository. The Blueprint requests a CYBERBULL_ADMIN_TOKEN secret; set a long random value in Render before using deployed controls. POST actions require that token in the X-Cyberbull-Token header. The browser keeps it only in page memory for the current session. If the token is unset, deployed changes fail closed.
+The Render Blueprint creates a static site and publishes dist/. Render static sites are free to deploy and served through a CDN. The Blueprint enables deployment from commits on main. This site does not use a paid web-service instance or a backend service.
 
-The service is configured with automatic deploys off. After pushing changes, deploy the latest commit from the Render Dashboard.
+Static sites have monthly included bandwidth and build-pipeline allowances. Check Render's current workspace usage and limits; exceeding allowances can affect service availability or incur usage charges depending on workspace billing settings. No paid service is configured here.
 
-## What the prototype does and does not do
+The dashboard is static and public. It has no authenticated operator sessions, persistent storage, or server-side actions. Its buttons change browser-local simulation data only. The site does not connect to or protect a real model, repository, mailbox, network, encryption key, or device. It does not send alerts. Do not treat the demo as proof of protection.
 
-The UI demonstrates simulated prompt injection, guardrail policy drift, phishing bursts, unsafe response regression, and unusual key access signals. It records in-memory sample events, lets an operator acknowledge them, toggles example policy controls, and rotates a demo key label.
+## Media API placeholder
 
-It does not inspect or protect a real AI model, code repository, mailbox, network, encryption key, or device. It does not send alerts or connect to external APIs. It is not a security product and provides no proof of protection. Production use would require real authenticated telemetry, identity and authorization design, durable audit storage, threat validation, and security review. Never use the demo key label as cryptographic material.
-
-The API limits request bodies, rate-limits write actions, checks the operator token using a constant-time comparison, and applies browser security headers. These starter safeguards are not a substitute for a production security assessment.
+The interface includes a provider-agnostic media API placeholder, with no provider selected, endpoint, API call, or key configured. Before adding a provider, confirm its current free tier, terms, and limits. A static frontend cannot safely hold API credentials: any key shipped to the browser is public. A real integration needs a separately deployed server-side adapter. No paid provider is selected or called by this project.
 
 ## Integration ZIP catalogue
 
-Add reviewed ZIP packages under integration-zips/frontend/, backend/, protocols/, or other/. The build copies the committed packages into the public site at /integrations/ and creates a JSON catalogue. Adding a ZIP does not automatically integrate its contents into the app; inspect and implement approved code changes explicitly.
+Add reviewed ZIP packages under integration-zips/frontend/, backend/, protocols/, or other/. The build copies committed packages into dist/integrations/ and generates a JSON catalogue. Adding a ZIP does not automatically integrate its contents into the app; inspect and implement reviewed code changes explicitly.
 
-The repository and deployed site are public. Do not add API keys, credentials, private collaborator files, personal data, or other confidential material to Git or ZIPs. No media API keys are included. Put future provider credentials in server-side environment variables and call providers only from a reviewed backend integration.
+This repository and deployed site are public. Do not add API keys, credentials, private collaborator files, personal data, or confidential material to Git or ZIPs.
 
 ## Windows SMB exchange
 
-The repository also contains an optional Windows SMB send/receive workflow. See docs/windows-smb-setup.md. SMB exchange is separate from the hosted dashboard; collaborators should review received files and use Git commits for project history.
+The repository also contains an optional Windows SMB send/receive workflow. See docs/windows-smb-setup.md. Review files received through SMB and use Git commits for project history.

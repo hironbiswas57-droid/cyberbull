@@ -7,8 +7,11 @@
     "node": ">=20"
   },
   "scripts": {
-    "build": "node scripts/build-site.mjs",
+    "build": "node scripts/build-site.mjs && tsc --project tsconfig.json",
     "start": "node server.mjs",
     "dev": "npm run build && node server.mjs"
+  },
+  "devDependencies": {
+    "typescript": "^7.0.2"
   }
 }

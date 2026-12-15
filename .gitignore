@@ -1,6 +1,7 @@
 # Locally received exchange batches
 Incoming/
 dist/
+node_modules/
 
 # Common local secrets and credentials
 .env

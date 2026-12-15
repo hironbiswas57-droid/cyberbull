@@ -42,7 +42,7 @@
 
         <section class="page-intro">
           <div>
-            <p class="eyebrow">TUESDAY, DECEMBER 15 <span>·</span> PROTOTYPE ENVIRONMENT</p>
+            <p class="eyebrow"><span id="date-label">PROTOTYPE</span> <span>·</span> STATIC DEMO</p>
             <h1>Security overview</h1>
             <p class="intro-copy">A single view of model guardrails, code integrity, and connected service signals.</p>
           </div>
@@ -57,13 +57,13 @@
 
         <section class="metrics-grid" aria-label="Security metrics">
           <article class="metric-card metric-primary">
-            <div class="metric-top"><span>THREATS DETECTED</span><span class="metric-glyph">↗</span></div>
-            <div class="metric-value"><strong class="block-number" id="metric-detected">—</strong><span class="metric-unit">TODAY</span></div>
+            <div class="metric-top"><span>DEMO SIGNALS</span><span class="metric-glyph">↗</span></div>
+            <div class="metric-value"><strong class="block-number" id="metric-detected">—</strong><span class="metric-unit">SESSION</span></div>
             <div class="metric-foot"><span class="trend-neutral">SIMULATION</span><span>Across monitored surfaces</span></div>
           </article>
           <article class="metric-card">
             <div class="metric-top"><span>AUTO-CONTAINED</span><span class="metric-glyph safe">✓</span></div>
-            <div class="metric-value"><strong class="block-number" id="metric-contained">—</strong><span class="metric-unit">TODAY</span></div>
+            <div class="metric-value"><strong class="block-number" id="metric-contained">—</strong><span class="metric-unit">SESSION</span></div>
             <div class="metric-foot"><span class="trend-good">POLICY ACTION</span><span>Blocked or quarantined</span></div>
           </article>
           <article class="metric-card">
@@ -83,7 +83,7 @@
           <section class="panel incident-panel" id="incidents">
             <div class="panel-heading">
               <div><p class="eyebrow">LIVE SIGNALS <span>·</span> DEMO DATA</p><h2>Incident stream</h2></div>
-              <div class="heading-tools"><span class="live-indicator"><i></i> LIVE VIEW</span><button class="icon-button" id="event-filter" type="button" aria-label="Show all events">☷</button></div>
+              <div class="heading-tools"><span class="live-indicator"><i></i> DEMO FEED</span><button class="icon-button" id="event-filter" type="button" aria-label="Show all events">☷</button></div>
             </div>
             <div class="incident-table-wrap">
               <table class="incident-table">
@@ -100,6 +100,7 @@
             <div class="decision-rule"><span class="rule-line"></span><div><small>WHEN A HIGH-RISK SIGNAL APPEARS</small><strong>Hold the affected action</strong><p>Queue owner review and record the reason in the audit stream.</p></div></div>
             <div class="decision-rule"><span class="rule-line"></span><div><small>WHEN THE OWNER IS AWAY</small><strong>Contain reversible changes</strong><p>Keep the demo in observe-only mode for real systems.</p></div></div>
             <div class="owner-notice"><span class="notice-icon">↗</span><span><strong>Owner notifications</strong><small>Shown in this demo only; email and push are not connected.</small></span><span class="notice-on">ON</span></div>
+            <div class="media-placeholder"><div class="media-placeholder-top"><span class="media-symbol">API</span><span class="media-status">NOT CONNECTED</span></div><strong>Media API adapter</strong><p>Provider not selected. Placeholder only; free tier to be confirmed before integration.</p><button class="text-button" id="media-help-button" type="button">Integration notes <span>→</span></button></div>
           </section>
         </div>
 
@@ -155,11 +156,9 @@
     <dialog id="access-dialog" class="modal">
       <form method="dialog">
         <div class="modal-head"><span class="modal-kicker">OPERATOR SESSION</span><button class="modal-close" value="cancel" aria-label="Close">×</button></div>
-        <h2>Unlock demo controls</h2>
-        <p>For a deployed Render prototype, enter the value configured as CYBERBULL_ADMIN_TOKEN. The token is held in page memory only and is not saved.</p>
-        <label for="admin-token">Session token</label>
-        <input id="admin-token" type="password" autocomplete="off" spellcheck="false" placeholder="Paste the Render environment token">
-        <button class="primary-button full-width" id="unlock-button" type="button">Unlock controls</button>
+        <h2>Operator access</h2>
+        <p>The free static site does not have authenticated operator sessions. These controls demonstrate local demo behavior only; do not enter or store credentials here.</p>
+        <button class="primary-button full-width" id="unlock-button" type="button">Continue in demo</button>
         <div class="modal-message" id="access-message" role="status"></div>
       </form>
     </dialog>
@@ -168,10 +167,20 @@
       <form method="dialog">
         <div class="modal-head"><span class="modal-kicker">PROTOTYPE BOUNDARIES</span><button class="modal-close" value="cancel" aria-label="Close">×</button></div>
         <h2>What this demo does</h2>
-        <p>It shows a defensive operations UI, a small JSON API, simulated detections, in-memory policy state, and a policy decision log.</p>
-        <p>It does not connect to a model, repository, mailbox, network, encryption provider, or notification service. Demo state resets when the process restarts.</p>
+        <p>It shows a defensive operations UI and simulated detections, policy state, and example decisions. The static dashboard keeps demo state in this browser session.</p>
+        <p>It does not connect to a model, repository, mailbox, network, encryption provider, or notification service. Reloading the page resets the demo state.</p>
         <p>Before production use, connect authenticated telemetry and identity, add durable audit storage, and review actions with a security operator. Do not treat these simulated events as proof of protection.</p>
         <button class="outline-button full-width" value="close">Understood</button>
+      </form>
+    </dialog>
+
+    <dialog id="media-dialog" class="modal">
+      <form method="dialog">
+        <div class="modal-head"><span class="modal-kicker">MEDIA API PLACEHOLDER</span><button class="modal-close" value="cancel" aria-label="Close">×</button></div>
+        <h2>Provider not connected</h2>
+        <p>No media API, endpoint, or key is configured. The frontend is static, so credentials placed here would be public.</p>
+        <p>When a provider is chosen, confirm its current free tier and limits, then connect it through a server-side adapter. This site will not call a paid API or expose a key.</p>
+        <button class="outline-button full-width" value="close">Close</button>
       </form>
     </dialog>
 
