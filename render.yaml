@@ -1,7 +1,13 @@
 services:
   - type: web
-    name: cyberbull-integrations
-    runtime: static
-    buildCommand: node scripts/build-site.mjs
-    staticPublishPath: dist
+    name: cyberbull-defense-console
+    runtime: node
+    buildCommand: npm run build
+    startCommand: npm start
+    healthCheckPath: /healthz
     autoDeployTrigger: off
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: CYBERBULL_ADMIN_TOKEN
+        sync: false

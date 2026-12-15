@@ -1,4 +1,4 @@
-import { cp, mkdir, readdir, stat, writeFile } from "node:fs/promises";
+import { cp, mkdir, readdir, rm, stat, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -8,6 +8,7 @@ const sourceBundles = path.join(repositoryRoot, "integration-zips");
 const outputRoot = path.join(repositoryRoot, "dist");
 const outputBundles = path.join(outputRoot, "integrations");
 
+await rm(outputRoot, { recursive: true, force: true });
 await mkdir(outputRoot, { recursive: true });
 await cp(sourceSite, outputRoot, { recursive: true });
 await mkdir(outputBundles, { recursive: true });

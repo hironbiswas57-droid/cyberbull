@@ -1,51 +1,37 @@
 # Cyberbull
 
-Cyberbull is the local Git repository for the project. Git remains the record of code history and reviewed changes. This repository also includes a Windows SMB file exchange workflow for transferring working files between two computers.
+Cyberbull is an early defensive operations prototype. It provides a dashboard, a small Node.js JSON API, and simulated policy events for model guardrails, repository integrity, mail abuse signals, network services, data services, and endpoints.
 
 [![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https%3A%2F%2Fgithub.com%2Fhironbiswas57-droid%2Fcyberbull)
 
-The Render Blueprint builds a static integration-bundle catalogue from `integration-zips/`. Each deployment includes all ZIPs committed in that folder. The site is public: only add files intended for public download. Render's Deploy button can use a private GitHub repository when Render's GitHub App has access to it.
+## Run locally
 
-## Integration ZIPs and Git-based sync
+Requires Node.js 20 or later. From this directory:
 
-Put reviewed packages in `integration-zips/frontend/`, `integration-zips/backend/`, `integration-zips/protocols/`, or `integration-zips/other/`. Commit and push them to GitHub; the next Render deployment copies the current ZIPs into the site's download catalogue. This is the non-SMB transfer path. It does not automatically merge code inside an archive into the application: inspect and integrate package contents in a code change before treating them as working site features.
+    npm run dev
 
-To send a bundle without SMB: add its ZIP under `integration-zips/`, commit and push it, then trigger a Render deploy. The build scans all subfolders, copies the committed ZIPs into the site, and updates the catalogue. With `autoDeployTrigger: off`, a push alone does not update an already-created Render site; deploy the latest commit from the Render Dashboard. A new site created from the Deploy button builds the repository revision selected in Render.
+Open http://localhost:3000. Local demo controls work without a token. State is held in memory and resets when the process restarts.
 
-The catalogue site is static and public. GitHub repository permissions do not protect files after they are deployed. Do not place private collaborator files, API keys, credentials, or personal data in these archives. If the site must be collaborator-only, add an authenticated service or access gateway before deploying private files.
+## Render deployment
 
-## Media API credentials
+The Render Blueprint creates a Node web service and serves the dashboard and API together. The service binds to Render's PORT and provides /healthz. The deploy button can create the service from this repository. The Blueprint requests a CYBERBULL_ADMIN_TOKEN secret; set a long random value in Render before using deployed controls. POST actions require that token in the X-Cyberbull-Token header. The browser keeps it only in page memory for the current session. If the token is unset, deployed changes fail closed.
 
-There are no media API integrations or keys in this repository. Never put API keys in the static site, a ZIP, or a client-side build variable; visitors can retrieve those values. A provider-specific backend must call media APIs using credentials configured as server-side Render environment variables. The providers and required features have not yet been specified, so the current static catalogue does not call media APIs.
+The service is configured with automatic deploys off. After pushing changes, deploy the latest commit from the Render Dashboard.
 
-## File exchange model
+## What the prototype does and does not do
 
-- Each collaborator works in a separate local clone and commits/pushes through Git as usual.
-- Each computer can host an authenticated Windows file share named `CyberbullExchange`.
-- The send script copies a dated batch into the other computer's `Incoming` area. It never writes into the recipient's project working tree.
-- The receive script copies a selected batch into a local `Incoming` folder. Review the files, move the intended changes into the project, then use Git to inspect and commit them.
-- Batches are kept separate so simultaneous edits do not silently overwrite one another. Agree on a batch before applying changes.
+The UI demonstrates simulated prompt injection, guardrail policy drift, phishing bursts, unsafe response regression, and unusual key access signals. It records in-memory sample events, lets an operator acknowledge them, toggles example policy controls, and rotates a demo key label.
 
-This is a deliberate send/receive workflow, not a live mirror. A live two-way mirror can overwrite concurrent edits and should only be introduced with an agreed conflict-resolution policy.
+It does not inspect or protect a real AI model, code repository, mailbox, network, encryption key, or device. It does not send alerts or connect to external APIs. It is not a security product and provides no proof of protection. Production use would require real authenticated telemetry, identity and authorization design, durable audit storage, threat validation, and security review. Never use the demo key label as cryptographic material.
 
-## Quick use
+The API limits request bodies, rate-limits write actions, checks the operator token using a constant-time comparison, and applies browser security headers. These starter safeguards are not a substitute for a production security assessment.
 
-After Windows SMB sharing has been configured on both PCs (see [Windows SMB setup](docs/windows-smb-setup.md)):
+## Integration ZIP catalogue
 
-```powershell
-.\scripts\Send-Cyberbull.ps1 -SourcePath 'C:\path\to\Cyberbull' -RemoteInbox '\\BOB-PC\CyberbullExchange$\Incoming' -Sender ALICE
-```
+Add reviewed ZIP packages under integration-zips/frontend/, backend/, protocols/, or other/. The build copies the committed packages into the public site at /integrations/ and creates a JSON catalogue. Adding a ZIP does not automatically integrate its contents into the app; inspect and implement approved code changes explicitly.
 
-On the receiving PC:
+The repository and deployed site are public. Do not add API keys, credentials, private collaborator files, personal data, or other confidential material to Git or ZIPs. No media API keys are included. Put future provider credentials in server-side environment variables and call providers only from a reviewed backend integration.
 
-```powershell
-.\scripts\Receive-Cyberbull.ps1 -RemoteBatch '\\ALICE-PC\CyberbullExchange$\Incoming\ALICE\<printed-batch-id>' -DestinationRoot 'C:\path\to\Cyberbull\Incoming'
-```
+## Windows SMB exchange
 
-The sender prints the exact batch path. Replace example computer, account, and folder names with the values configured on your computers. Each user sends to the other user's share. Do not put passwords in these commands or in the repository; Windows should request/use the signed-in user's authorized credentials.
-
-The scripts exclude Git metadata and common private key/secret file patterns. Review the batch before sending; exclusions are a safeguard, not a complete secret scanner.
-
-## Git
-
-This is a local repository. Add a Git remote only when the collaborators choose a Git hosting service or a separately configured bare Git remote. Do not use a shared working tree or copy the `.git` directory through SMB.
+The repository also contains an optional Windows SMB send/receive workflow. See docs/windows-smb-setup.md. SMB exchange is separate from the hosted dashboard; collaborators should review received files and use Git commits for project history.

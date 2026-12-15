@@ -3,63 +3,178 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="description" content="Public Cyberbull integration bundle catalogue.">
-    <title>Cyberbull integrations</title>
-    <style>
-      :root { color-scheme: light dark; font: 16px/1.5 system-ui, sans-serif; }
-      body { margin: 0; background: #101820; color: #eef4f8; }
-      main { max-width: 860px; margin: 0 auto; padding: 3rem 1.5rem; }
-      h1 { font-size: clamp(2rem, 6vw, 3.4rem); margin-bottom: .4rem; }
-      .notice { border-left: 4px solid #ffb454; padding: .8rem 1rem; background: #202b34; }
-      ul { padding: 0; list-style: none; }
-      li { display: flex; justify-content: space-between; gap: 1rem; padding: 1rem; margin: .6rem 0; border: 1px solid #40515e; border-radius: .7rem; overflow-wrap: anywhere; }
-      a { color: #7dd3fc; }
-      .empty { color: #b7c6d1; }
-      @media (max-width: 540px) { li { flex-direction: column; } }
-    </style>
+    <meta name="theme-color" content="#14232c">
+    <meta name="description" content="Cyberbull defensive operations prototype for model, code, and service guardrails.">
+    <title>Cyberbull — Defensive operations</title>
+    <link rel="stylesheet" href="/styles.css">
+    <script src="/app.js" defer></script>
   </head>
   <body>
-    <main>
-      <h1>Cyberbull integrations</h1>
-      <p>Committed ZIP packages are listed here after the next Render deployment.</p>
-      <p class="notice">This catalogue is public. Do not upload API keys, credentials, private collaborator files, or personal data.</p>
-      <h2>Available packages</h2>
-      <ul id="packages" aria-live="polite"><li class="empty">Loading packages…</li></ul>
-    </main>
-    <script>
-      const packageList = document.querySelector("#packages");
+    <div class="app-shell">
+      <aside class="sidebar">
+        <a class="brand" href="#overview" aria-label="Cyberbull overview">
+          <span class="brand-mark" aria-hidden="true">C</span>
+          <span class="brand-copy"><strong>CYBERBULL</strong><small>DEFENSIVE OPERATIONS</small></span>
+        </a>
+        <div class="workspace-label">WORKSPACE <span>DEMO</span></div>
+        <nav class="primary-nav" aria-label="Primary navigation">
+          <a class="nav-link active" href="#overview"><span class="nav-icon">01</span> Overview</a>
+          <a class="nav-link" href="#incidents"><span class="nav-icon">02</span> Incidents <b id="nav-pending">0</b></a>
+          <a class="nav-link" href="#guardrails"><span class="nav-icon">03</span> Guardrails</a>
+          <a class="nav-link" href="#assets"><span class="nav-icon">04</span> Protected surfaces</a>
+        </nav>
+        <div class="sidebar-bottom">
+          <div class="side-health"><span class="pulse-dot"></span><div><strong>Monitor online</strong><small>Local demo engine</small></div></div>
+          <button class="side-help" id="about-button" type="button">Prototype boundaries <span>↗</span></button>
+          <div class="profile-row"><span class="avatar">OP</span><span><strong>Operator</strong><small>Workspace owner</small></span><span class="profile-menu">•••</span></div>
+        </div>
+      </aside>
 
-      function showMessage(message) {
-        const item = document.createElement("li");
-        item.className = "empty";
-        item.textContent = message;
-        packageList.replaceChildren(item);
-      }
+      <main class="main-content" id="overview">
+        <header class="topbar">
+          <div class="breadcrumbs"><span>Cyberbull</span><span class="crumb-sep">/</span><strong>Security overview</strong></div>
+          <div class="top-actions">
+            <span class="demo-pill"><i></i> SIMULATED TELEMETRY</span>
+            <button class="quiet-button" id="refresh-button" type="button" aria-label="Refresh dashboard">↻ <span>Refresh</span></button>
+            <button class="operator-button" id="access-button" type="button"><span class="avatar small">OP</span><span>Operator access</span><span class="chevron">⌄</span></button>
+          </div>
+        </header>
 
-      fetch("/integrations/index.json", { cache: "no-store" })
-        .then((response) => {
-          if (!response.ok) throw new Error("Package catalogue is unavailable.");
-          return response.json();
-        })
-        .then((packages) => {
-          packageList.replaceChildren();
-          if (!packages.length) {
-            showMessage("No integration ZIPs have been added yet.");
-            return;
-          }
-          for (const bundle of packages) {
-            const item = document.createElement("li");
-            const label = document.createElement("span");
-            const link = document.createElement("a");
-            label.textContent = bundle.path;
-            link.href = bundle.url;
-            link.download = bundle.name;
-            link.textContent = "Download ZIP";
-            item.append(label, link);
-            packageList.append(item);
-          }
-        })
-        .catch(() => showMessage("Could not load the package catalogue. Try again after the next deployment."));
-    </script>
+        <section class="page-intro">
+          <div>
+            <p class="eyebrow">TUESDAY, DECEMBER 15 <span>·</span> PROTOTYPE ENVIRONMENT</p>
+            <h1>Security overview</h1>
+            <p class="intro-copy">A single view of model guardrails, code integrity, and connected service signals.</p>
+          </div>
+          <button class="primary-button" id="simulate-button" type="button"><span>＋</span> Simulate an attack</button>
+        </section>
+
+        <div class="boundary-banner" role="note">
+          <span class="banner-mark">i</span>
+          <div><strong>DEMO MODE — no live systems are connected.</strong><span>All events, policy actions, and key rotations below are simulated in memory. This prototype does not inspect or protect a real model, repository, mailbox, or network.</span></div>
+          <span class="banner-code">CB / LAB</span>
+        </div>
+
+        <section class="metrics-grid" aria-label="Security metrics">
+          <article class="metric-card metric-primary">
+            <div class="metric-top"><span>THREATS DETECTED</span><span class="metric-glyph">↗</span></div>
+            <div class="metric-value"><strong class="block-number" id="metric-detected">—</strong><span class="metric-unit">TODAY</span></div>
+            <div class="metric-foot"><span class="trend-neutral">SIMULATION</span><span>Across monitored surfaces</span></div>
+          </article>
+          <article class="metric-card">
+            <div class="metric-top"><span>AUTO-CONTAINED</span><span class="metric-glyph safe">✓</span></div>
+            <div class="metric-value"><strong class="block-number" id="metric-contained">—</strong><span class="metric-unit">TODAY</span></div>
+            <div class="metric-foot"><span class="trend-good">POLICY ACTION</span><span>Blocked or quarantined</span></div>
+          </article>
+          <article class="metric-card">
+            <div class="metric-top"><span>NEEDS REVIEW</span><span class="metric-glyph review">!</span></div>
+            <div class="metric-value"><strong class="block-number" id="metric-review">—</strong><span class="metric-unit">OPEN</span></div>
+            <div class="metric-foot"><span class="trend-warn">OWNER QUEUE</span><span>Awaiting operator decision</span></div>
+          </article>
+          <article class="metric-card">
+            <div class="metric-top"><span>CONTROL COVERAGE</span><span class="metric-glyph">◈</span></div>
+            <div class="metric-value"><strong class="block-number" id="metric-coverage">—</strong><span class="metric-unit">CONTROLS</span></div>
+            <div class="coverage-track"><span id="coverage-bar"></span></div>
+            <div class="metric-foot"><span>Configured demo policies</span><span id="coverage-label">—</span></div>
+          </article>
+        </section>
+
+        <div class="content-grid">
+          <section class="panel incident-panel" id="incidents">
+            <div class="panel-heading">
+              <div><p class="eyebrow">LIVE SIGNALS <span>·</span> DEMO DATA</p><h2>Incident stream</h2></div>
+              <div class="heading-tools"><span class="live-indicator"><i></i> LIVE VIEW</span><button class="icon-button" id="event-filter" type="button" aria-label="Show all events">☷</button></div>
+            </div>
+            <div class="incident-table-wrap">
+              <table class="incident-table">
+                <thead><tr><th>EVENT</th><th>SOURCE</th><th>SEVERITY</th><th>POLICY RESPONSE</th><th>STATE</th><th></th></tr></thead>
+                <tbody id="event-rows"><tr><td colspan="6" class="loading-cell">Loading simulated signals…</td></tr></tbody>
+              </table>
+            </div>
+            <div class="panel-footer"><span id="event-count">—</span><span>Events are examples, not live detections.</span></div>
+          </section>
+
+          <section class="panel decision-panel">
+            <div class="panel-heading compact"><div><p class="eyebrow">AUTONOMOUS RESPONSE</p><h2>Decision engine</h2></div><span class="mode-tag">SANDBOX</span></div>
+            <div class="decision-state"><div class="decision-emblem">CB</div><div><strong>Policy-led containment</strong><span>Evaluates simulated event signals</span></div><span class="state-check">✓</span></div>
+            <div class="decision-rule"><span class="rule-line"></span><div><small>WHEN A HIGH-RISK SIGNAL APPEARS</small><strong>Hold the affected action</strong><p>Queue owner review and record the reason in the audit stream.</p></div></div>
+            <div class="decision-rule"><span class="rule-line"></span><div><small>WHEN THE OWNER IS AWAY</small><strong>Contain reversible changes</strong><p>Keep the demo in observe-only mode for real systems.</p></div></div>
+            <div class="owner-notice"><span class="notice-icon">↗</span><span><strong>Owner notifications</strong><small>Shown in this demo only; email and push are not connected.</small></span><span class="notice-on">ON</span></div>
+          </section>
+        </div>
+
+        <div class="lower-grid">
+          <section class="panel guardrail-panel" id="guardrails">
+            <div class="panel-heading">
+              <div><p class="eyebrow">POLICY LAYER</p><h2>Guardrail controls</h2></div>
+              <span class="subtle-count" id="guardrail-count">—</span>
+            </div>
+            <div id="guardrail-list" class="guardrail-list"><div class="loading-cell">Loading controls…</div></div>
+            <div class="panel-note"><span>●</span> Switches change demo state only. No production integration.</div>
+          </section>
+
+          <section class="panel key-panel">
+            <div class="panel-heading compact"><div><p class="eyebrow">KEY LIFECYCLE</p><h2>Rotation status</h2></div><span class="key-status">DEMO</span></div>
+            <div class="key-visual"><div class="key-chip"><span class="chip-notch"></span><span class="chip-lines"></span><span class="chip-label">KEY EPOCH</span></div><div class="key-details"><small>CURRENT DEMO IDENTIFIER</small><strong id="key-id">—</strong><span id="key-rotated">—</span></div></div>
+            <div class="key-meta"><span><small>ROTATION POLICY</small><strong>Simulated on demand</strong></span><span><small>KEY MATERIAL</small><strong>Never displayed</strong></span></div>
+            <button class="outline-button full-width" id="rotate-button" type="button">↻ &nbsp; Rotate demo key identifier</button>
+            <p class="micro-copy">This rotates a label only. It does not change encryption keys used by any service.</p>
+          </section>
+
+          <section class="panel asset-panel" id="assets">
+            <div class="panel-heading">
+              <div><p class="eyebrow">SYSTEM MAP</p><h2>Protected surfaces</h2></div>
+              <button class="text-button" id="asset-view" type="button">7 surfaces <span>→</span></button>
+            </div>
+            <div id="asset-list" class="asset-list"><div class="loading-cell">Loading surfaces…</div></div>
+            <div class="asset-legend"><span><i class="legend-dot protected"></i> Protected</span><span><i class="legend-dot watch"></i> Observe</span><span><i class="legend-dot review"></i> Review</span></div>
+          </section>
+        </div>
+
+        <footer class="page-footer"><span>CYBERBULL <b>·</b> DEFENSIVE OPERATIONS PROTOTYPE</span><span id="last-updated">Awaiting first sync</span><span>LOCAL POLICY SIMULATION <b>·</b> v0.1</span></footer>
+      </main>
+    </div>
+
+    <dialog id="simulation-dialog" class="modal">
+      <form method="dialog">
+        <div class="modal-head"><span class="modal-kicker">CONTROLLED TEST</span><button class="modal-close" value="cancel" aria-label="Close">×</button></div>
+        <h2>Simulate a threat signal</h2>
+        <p>Generate a local demo event to see how the policy engine records a decision. No external system is contacted.</p>
+        <label for="scenario-select">Scenario</label>
+        <select id="scenario-select">
+          <option value="prompt_injection">Indirect prompt injection</option>
+          <option value="policy_drift">Guardrail policy drift</option>
+          <option value="phishing_burst">Phishing burst</option>
+          <option value="model_regression">Unsafe model response regression</option>
+          <option value="key_anomaly">Unusual key access pattern</option>
+        </select>
+        <button class="primary-button full-width" id="run-simulation" type="button">Run simulation</button>
+      </form>
+    </dialog>
+
+    <dialog id="access-dialog" class="modal">
+      <form method="dialog">
+        <div class="modal-head"><span class="modal-kicker">OPERATOR SESSION</span><button class="modal-close" value="cancel" aria-label="Close">×</button></div>
+        <h2>Unlock demo controls</h2>
+        <p>For a deployed Render prototype, enter the value configured as CYBERBULL_ADMIN_TOKEN. The token is held in page memory only and is not saved.</p>
+        <label for="admin-token">Session token</label>
+        <input id="admin-token" type="password" autocomplete="off" spellcheck="false" placeholder="Paste the Render environment token">
+        <button class="primary-button full-width" id="unlock-button" type="button">Unlock controls</button>
+        <div class="modal-message" id="access-message" role="status"></div>
+      </form>
+    </dialog>
+
+    <dialog id="about-dialog" class="modal about-modal">
+      <form method="dialog">
+        <div class="modal-head"><span class="modal-kicker">PROTOTYPE BOUNDARIES</span><button class="modal-close" value="cancel" aria-label="Close">×</button></div>
+        <h2>What this demo does</h2>
+        <p>It shows a defensive operations UI, a small JSON API, simulated detections, in-memory policy state, and a policy decision log.</p>
+        <p>It does not connect to a model, repository, mailbox, network, encryption provider, or notification service. Demo state resets when the process restarts.</p>
+        <p>Before production use, connect authenticated telemetry and identity, add durable audit storage, and review actions with a security operator. Do not treat these simulated events as proof of protection.</p>
+        <button class="outline-button full-width" value="close">Understood</button>
+      </form>
+    </dialog>
+
+    <div class="toast-region" id="toast-region" aria-live="polite" aria-atomic="true"></div>
   </body>
 </html>
