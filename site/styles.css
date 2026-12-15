@@ -260,8 +260,12 @@ h2 { margin: 0; color: #21333c; font: 600 19px/1.2 var(--serif); letter-spacing:
   .side-health { padding: 8px; border: 0; background: none; }
   .profile-row { justify-content: center; padding: 12px 0 0; }
   .main-content { margin-left: 67px; }
+  .metrics-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .metric-foot { white-space: normal; }
+  .metric-foot span:last-child { text-align: right; }
   .content-grid { grid-template-columns: 1fr; }
   .incident-table-wrap { max-height: 340px; }
+  .incident-table { min-width: 760px; }
 }
 @media (max-width: 620px) {
   .main-content { padding: 0 13px 20px; }
