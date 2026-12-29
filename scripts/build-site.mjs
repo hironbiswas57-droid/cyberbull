@@ -5,12 +5,17 @@ import { fileURLToPath } from "node:url";
 const repositoryRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const sourceSite = path.join(repositoryRoot, "site");
 const sourceBundles = path.join(repositoryRoot, "integration-zips");
+const sourceWindowsConnector = path.join(repositoryRoot, "connectors", "windows", "Invoke-CyberbullDefenderQuickScan.ps1");
 const outputRoot = path.join(repositoryRoot, "dist");
 const outputBundles = path.join(outputRoot, "integrations");
 
 await rm(outputRoot, { recursive: true, force: true });
 await mkdir(outputRoot, { recursive: true });
 await cp(sourceSite, outputRoot, { recursive: true });
+await mkdir(path.join(outputRoot, "downloads"), { recursive: true });
+await cp(sourceWindowsConnector, path.join(outputRoot, "downloads", "Invoke-CyberbullDefenderQuickScan.ps1"));
+const apiBase = process.env.CYBERBULL_API_BASE || "";
+await writeFile(path.join(outputRoot, "runtime-config.js"), `window.CYBERBULL_CONFIG = { apiBase: ${JSON.stringify(apiBase)} };\n`, "utf8");
 await mkdir(outputBundles, { recursive: true });
 
 async function listZipFiles(directory, prefix = "") {

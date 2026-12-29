@@ -34,6 +34,25 @@ interface DashboardState {
   keyRotatedAt: string;
 }
 
+interface ApiEvent {
+  id: string;
+  occurredAt: string;
+  source: string;
+  category: string;
+  severity: "low" | "medium" | "high" | "critical";
+  summary: string;
+  status: "open" | "reviewed";
+}
+
+interface ApiState {
+  mode: "live";
+  generatedAt: string;
+  metrics: { detected: number; contained: number; review: number; coverage: number; totalControls: number };
+  events: ApiEvent[];
+}
+
+const appWindow = window as Window & { CYBERBULL_CONFIG?: { apiBase?: string } };
+
 const element = <T extends HTMLElement>(id: string): T => {
   const found = document.getElementById(id);
   if (!found) throw new Error("Missing dashboard element: #" + id);
@@ -85,6 +104,36 @@ const scenarios: Record<Scenario, [string, string, Severity, string, EventState]
 };
 
 let showAllEvents = false;
+let operatorToken = "";
+let liveState: ApiState | null = null;
+const configuredApi = appWindow.CYBERBULL_CONFIG?.apiBase || "";
+const apiBase = configuredApi === "same-origin" ? window.location.origin : configuredApi.replace(/\/$/, "");
+
+async function apiRequest<T>(path: string, options: RequestInit = {}): Promise<T> {
+  const response = await fetch(apiBase + path, {
+    ...options,
+    headers: { "Content-Type": "application/json", ...(operatorToken ? { Authorization: "Bearer " + operatorToken } : {}), ...(options.headers || {}) },
+    cache: "no-store",
+  });
+  const body = await response.json() as T & { error?: string };
+  if (!response.ok) throw new Error(body.error || "Backend request failed.");
+  return body;
+}
+
+function lockLiveView(): void {
+  operatorToken = "";
+  liveState = null;
+  element<HTMLInputElement>("admin-token").value = "";
+  element("access-description").textContent = apiBase ? "Enter the operator token supplied by the backend owner. It stays in page memory for this session." : "No backend URL is configured in this static build. The dashboard remains in demo mode.";
+  element("unlock-button").textContent = "Connect to backend";
+  render();
+}
+
+async function refreshLive(): Promise<void> {
+  if (!apiBase || !operatorToken) return;
+  try { liveState = await apiRequest<ApiState>("/api/v1/state"); render(); }
+  catch (error) { toast(error instanceof Error ? error.message : "Backend refresh failed."); }
+}
 
 function toast(message: string): void {
   const region = element("toast-region");
@@ -97,23 +146,44 @@ function toast(message: string): void {
 }
 
 function render(): void {
+  const demoEvents = state.events;
   const activeControls = state.controls.filter((control) => control.enabled).length;
-  const reviewCount = state.events.filter((event) => event.state === "Review").length;
-  const containedCount = state.events.filter((event) => event.state === "Contained").length;
-  const displayedEvents = showAllEvents ? state.events : state.events.slice(0, 5);
+  const events = liveState ? liveState.events.map((event): ThreatEvent => ({
+    id: event.id,
+    time: event.occurredAt,
+    title: event.summary,
+    source: event.source,
+    severity: event.severity === "critical" ? "High" : event.severity[0].toUpperCase() + event.severity.slice(1) as Severity,
+    response: event.status === "open" ? "Owner review queued" : "Reviewed by operator",
+    state: event.status === "open" ? "Review" : "Acknowledged",
+  })) : demoEvents;
+  const reviewCount = liveState ? liveState.metrics.review : events.filter((event) => event.state === "Review").length;
+  const containedCount = liveState ? liveState.metrics.contained : events.filter((event) => event.state === "Contained").length;
+  const detectedCount = liveState ? liveState.metrics.detected : events.length;
+  const coverage = liveState ? liveState.metrics.coverage : activeControls;
+  const coverageTotal = liveState ? liveState.metrics.totalControls : state.controls.length;
+  const displayedEvents = showAllEvents ? events : events.slice(0, 5);
 
-  element("metric-detected").textContent = String(state.events.length).padStart(2, "0");
+  element("telemetry-pill").innerHTML = "<i></i> " + (liveState ? "AUTHORIZED LIVE EVENTS" : "SIMULATED TELEMETRY");
+  element("boundary-title").textContent = liveState ? "LIVE CONNECTOR DATA — authorized sources only." : "DEMO MODE — no live systems are connected.";
+  element("boundary-description").textContent = liveState ? "Only summarized events from configured connectors are shown. Raw prompts, message bodies, source files, and credentials are not accepted by the event API." : "All events, policy actions, and key rotations below are simulated in this browser. This prototype does not inspect or protect a real model, repository, mailbox, or network.";
+  element("metric-detected-label").textContent = liveState ? "LIVE EVENTS" : "DEMO SIGNALS";
+  element("metric-contained-label").textContent = liveState ? "REVIEWED" : "AUTO-CONTAINED";
+  element("metric-detected-foot").textContent = liveState ? "AUTHENTICATED" : "SIMULATION";
+  element("metric-contained-foot").textContent = liveState ? "OPERATOR REVIEW" : "POLICY ACTION";
+  element("metric-contained-note").textContent = liveState ? "Acknowledged events" : "Blocked or quarantined";
+  element("metric-detected").textContent = String(detectedCount).padStart(2, "0");
   element("metric-contained").textContent = String(containedCount).padStart(2, "0");
   element("metric-review").textContent = String(reviewCount).padStart(2, "0");
-  element("metric-coverage").textContent = activeControls + "/" + state.controls.length;
-  element("coverage-label").textContent = activeControls + " of " + state.controls.length;
-  element("coverage-bar").style.width = Math.round(activeControls / state.controls.length * 100) + "%";
+  element("metric-coverage").textContent = coverage + "/" + coverageTotal;
+  element("coverage-label").textContent = coverage + " of " + coverageTotal;
+  element("coverage-bar").style.width = coverageTotal ? Math.round(coverage / coverageTotal * 100) + "%" : "0%";
   element("nav-pending").textContent = String(reviewCount);
   element("guardrail-count").textContent = activeControls + " ACTIVE";
-  element("key-id").textContent = "DEMO-EPOCH-" + String(state.keyEpoch).padStart(3, "0");
-  element("key-rotated").textContent = "Last label rotation " + timeLabel(state.keyRotatedAt);
-  element("last-updated").textContent = "Updated " + timeLabel(new Date().toISOString());
-  element("event-count").textContent = state.events.length + " simulated events";
+  element("key-id").textContent = liveState ? "Not connected" : "DEMO-EPOCH-" + String(state.keyEpoch).padStart(3, "0");
+  element("key-rotated").textContent = liveState ? "No key provider connected" : "Last label rotation " + timeLabel(state.keyRotatedAt);
+  element("last-updated").textContent = "Updated " + timeLabel(liveState?.generatedAt || new Date().toISOString());
+  element("event-count").textContent = events.length + (liveState ? " authorized events" : " simulated events");
   element("event-filter").setAttribute("aria-label", showAllEvents ? "Show latest five events" : "Show all events");
 
   element("event-rows").innerHTML = displayedEvents.map((event) => {
@@ -128,6 +198,7 @@ function render(): void {
 }
 
 function simulateThreat(scenario: Scenario): void {
+  if (liveState) { toast("Lock operator access before adding a browser-only demo event."); return; }
   const details = scenarios[scenario];
   if (!details) return;
   state.events.unshift({ id: createId(), time: new Date().toISOString(), title: details[0], source: details[1], severity: details[2], response: details[3], state: details[4] });
@@ -136,11 +207,14 @@ function simulateThreat(scenario: Scenario): void {
   toast("Demo signal added to this browser session.");
 }
 
-element("refresh-button").addEventListener("click", () => { render(); toast("Dashboard refreshed from local demo state."); });
+element("refresh-button").addEventListener("click", () => {
+  if (liveState) void refreshLive();
+  else { render(); toast("Dashboard refreshed from local demo state."); }
+});
 element("simulate-button").addEventListener("click", () => element<HTMLDialogElement>("simulation-dialog").showModal());
 element("about-button").addEventListener("click", () => element<HTMLDialogElement>("about-dialog").showModal());
-element("access-button").addEventListener("click", () => element<HTMLDialogElement>("access-dialog").showModal());
 element("media-help-button").addEventListener("click", () => element<HTMLDialogElement>("media-dialog").showModal());
+element("device-help-button").addEventListener("click", () => element<HTMLDialogElement>("device-dialog").showModal());
 element("run-simulation").addEventListener("click", () => {
   const selected = element<HTMLSelectElement>("scenario-select").value as Scenario;
   simulateThreat(selected);
@@ -152,14 +226,47 @@ element("rotate-button").addEventListener("click", () => {
   render();
   toast("Demo identifier rotated. No encryption key was changed.");
 });
-element("unlock-button").addEventListener("click", () => {
-  element("access-message").textContent = "This static prototype has no authenticated operator actions.";
+element("unlock-button").addEventListener("click", async () => {
+  if (liveState) {
+    lockLiveView();
+    element<HTMLDialogElement>("access-dialog").close();
+    toast("Operator session locked. Showing demo events.");
+    return;
+  }
+  if (!apiBase) {
+    element("access-message").textContent = "No API URL is configured. Use the local browser demo.";
+    return;
+  }
+  const candidate = element<HTMLInputElement>("admin-token").value;
+  if (!candidate) {
+    element("access-message").textContent = "Enter the operator token supplied by the backend owner.";
+    return;
+  }
+  operatorToken = candidate;
+  try {
+    await apiRequest<{ authenticated: boolean }>("/api/v1/operator/check");
+    liveState = await apiRequest<ApiState>("/api/v1/state");
+    element<HTMLInputElement>("admin-token").value = "";
+    element("access-message").textContent = "Connected for this page session. The token is held in memory only.";
+    render();
+    window.setTimeout(() => element<HTMLDialogElement>("access-dialog").close(), 500);
+  } catch (error) {
+    operatorToken = "";
+    liveState = null;
+    element("access-message").textContent = error instanceof Error ? error.message : "Backend connection failed.";
+  }
 });
 element("event-rows").addEventListener("click", (event: MouseEvent) => {
   if (!(event.target instanceof Element)) return;
   const button = event.target.closest<HTMLButtonElement>("[data-ack]");
   const item = button?.dataset.ack;
   if (!item) return;
+  if (liveState) {
+    void apiRequest<ApiState>("/api/v1/events/" + encodeURIComponent(item) + "/acknowledge", { method: "POST", body: "{}" })
+      .then((data) => { liveState = data; render(); toast("Event acknowledged in the backend audit stream."); })
+      .catch((error: unknown) => toast(error instanceof Error ? error.message : "Acknowledgement failed."));
+    return;
+  }
   const threat = state.events.find((candidate) => candidate.id === item);
   if (!threat) return;
   threat.state = "Acknowledged";
@@ -179,9 +286,20 @@ element("guardrail-list").addEventListener("click", (event: MouseEvent) => {
 element("event-filter").addEventListener("click", () => { showAllEvents = !showAllEvents; render(); });
 element("asset-view").addEventListener("click", () => element("assets").scrollIntoView({ behavior: "smooth" }));
 element("date-label").textContent = new Intl.DateTimeFormat(undefined, { weekday: "long", month: "long", day: "numeric" }).format(new Date()).toUpperCase();
+element("access-button").addEventListener("click", () => {
+  element("access-description").textContent = liveState
+    ? "This operator session is active in page memory. Lock it to return to simulated events."
+    : apiBase ? "Enter the operator token supplied by the backend owner. It stays in page memory for this session." : "No backend URL is configured in this static build. The dashboard remains in demo mode.";
+  element("unlock-button").textContent = liveState ? "Lock operator session" : "Connect to backend";
+  element<HTMLInputElement>("admin-token").hidden = Boolean(liveState);
+  element<HTMLLabelElement>("admin-token-label").hidden = Boolean(liveState);
+  element("access-message").textContent = "";
+  element<HTMLDialogElement>("access-dialog").showModal();
+});
 document.querySelectorAll<HTMLAnchorElement>(".nav-link").forEach((link) => link.addEventListener("click", () => {
   document.querySelectorAll(".nav-link").forEach((item) => item.classList.remove("active"));
   link.classList.add("active");
 }));
 
 render();
+window.setInterval(() => { if (liveState) void refreshLive(); }, 15_000);

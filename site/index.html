@@ -7,6 +7,7 @@
     <meta name="description" content="Cyberbull defensive operations prototype for model, code, and service guardrails.">
     <title>Cyberbull — Defensive operations</title>
     <link rel="stylesheet" href="/styles.css">
+    <script src="/runtime-config.js"></script>
     <script src="/app.js" defer></script>
   </head>
   <body>
@@ -34,7 +35,7 @@
         <header class="topbar">
           <div class="breadcrumbs"><span>Cyberbull</span><span class="crumb-sep">/</span><strong>Security overview</strong></div>
           <div class="top-actions">
-            <span class="demo-pill"><i></i> SIMULATED TELEMETRY</span>
+            <span class="demo-pill" id="telemetry-pill"><i></i> SIMULATED TELEMETRY</span>
             <button class="quiet-button" id="refresh-button" type="button" aria-label="Refresh dashboard">↻ <span>Refresh</span></button>
             <button class="operator-button" id="access-button" type="button"><span class="avatar small">OP</span><span>Operator access</span><span class="chevron">⌄</span></button>
           </div>
@@ -51,20 +52,20 @@
 
         <div class="boundary-banner" role="note">
           <span class="banner-mark">i</span>
-          <div><strong>DEMO MODE — no live systems are connected.</strong><span>All events, policy actions, and key rotations below are simulated in memory. This prototype does not inspect or protect a real model, repository, mailbox, or network.</span></div>
+          <div><strong id="boundary-title">DEMO MODE — no live systems are connected.</strong><span id="boundary-description">All events, policy actions, and key rotations below are simulated in memory. This prototype does not inspect or protect a real model, repository, mailbox, or network.</span></div>
           <span class="banner-code">CB / LAB</span>
         </div>
 
         <section class="metrics-grid" aria-label="Security metrics">
           <article class="metric-card metric-primary">
-            <div class="metric-top"><span>DEMO SIGNALS</span><span class="metric-glyph">↗</span></div>
+            <div class="metric-top"><span id="metric-detected-label">DEMO SIGNALS</span><span class="metric-glyph">↗</span></div>
             <div class="metric-value"><strong class="block-number" id="metric-detected">—</strong><span class="metric-unit">SESSION</span></div>
-            <div class="metric-foot"><span class="trend-neutral">SIMULATION</span><span>Across monitored surfaces</span></div>
+            <div class="metric-foot"><span class="trend-neutral" id="metric-detected-foot">SIMULATION</span><span>Across monitored surfaces</span></div>
           </article>
           <article class="metric-card">
-            <div class="metric-top"><span>AUTO-CONTAINED</span><span class="metric-glyph safe">✓</span></div>
+            <div class="metric-top"><span id="metric-contained-label">AUTO-CONTAINED</span><span class="metric-glyph safe">✓</span></div>
             <div class="metric-value"><strong class="block-number" id="metric-contained">—</strong><span class="metric-unit">SESSION</span></div>
-            <div class="metric-foot"><span class="trend-good">POLICY ACTION</span><span>Blocked or quarantined</span></div>
+            <div class="metric-foot"><span class="trend-good" id="metric-contained-foot">POLICY ACTION</span><span id="metric-contained-note">Blocked or quarantined</span></div>
           </article>
           <article class="metric-card">
             <div class="metric-top"><span>NEEDS REVIEW</span><span class="metric-glyph review">!</span></div>
@@ -105,6 +106,15 @@
         </div>
 
         <div class="lower-grid">
+          <section class="panel device-panel" id="devices">
+            <div class="panel-heading compact"><div><p class="eyebrow">ENDPOINT CHECKS</p><h2>Device security</h2></div><span class="key-status">MVP</span></div>
+            <div class="device-check-row"><span class="asset-status watch"></span><span><strong>Windows Defender</strong><small>Local quick scan reporter available</small></span></div>
+            <a class="outline-button full-width" href="/downloads/Invoke-CyberbullDefenderQuickScan.ps1" download>Download Windows reporter</a>
+            <div class="device-check-row future"><span class="asset-status review"></span><span><strong>Android</strong><small>Selected-file scan and supported posture signals — planned</small></span></div>
+            <div class="device-check-row future"><span class="asset-status review"></span><span><strong>iOS</strong><small>Posture / authorized MDM only — planned</small></span></div>
+            <button class="text-button" id="device-help-button" type="button">Setup and data notes <span>→</span></button>
+          </section>
+
           <section class="panel guardrail-panel" id="guardrails">
             <div class="panel-heading">
               <div><p class="eyebrow">POLICY LAYER</p><h2>Guardrail controls</h2></div>
@@ -157,8 +167,10 @@
       <form method="dialog">
         <div class="modal-head"><span class="modal-kicker">OPERATOR SESSION</span><button class="modal-close" value="cancel" aria-label="Close">×</button></div>
         <h2>Operator access</h2>
-        <p>The free static site does not have authenticated operator sessions. These controls demonstrate local demo behavior only; do not enter or store credentials here.</p>
-        <button class="primary-button full-width" id="unlock-button" type="button">Continue in demo</button>
+        <p id="access-description">When a backend is configured, enter its operator token. The token stays in page memory for this session.</p>
+        <label id="admin-token-label" for="admin-token">Operator token</label>
+        <input id="admin-token" type="password" autocomplete="off" spellcheck="false" placeholder="Enter token from the backend owner">
+        <button class="primary-button full-width" id="unlock-button" type="button">Connect to backend</button>
         <div class="modal-message" id="access-message" role="status"></div>
       </form>
     </dialog>
@@ -180,6 +192,17 @@
         <h2>Provider not connected</h2>
         <p>No media API, endpoint, or key is configured. The frontend is static, so credentials placed here would be public.</p>
         <p>When a provider is chosen, confirm its current free tier and limits, then connect it through a server-side adapter. This site will not call a paid API or expose a key.</p>
+        <button class="outline-button full-width" value="close">Close</button>
+      </form>
+    </dialog>
+
+    <dialog id="device-dialog" class="modal">
+      <form method="dialog">
+        <div class="modal-head"><span class="modal-kicker">LOCAL WINDOWS CONNECTOR</span><button class="modal-close" value="cancel" aria-label="Close">×</button></div>
+        <h2>Run a local Defender check</h2>
+        <p>The downloaded PowerShell reporter starts a Microsoft Defender quick scan on the Windows PC where it is run. Cyberbull receives a generic result code and detection count only; file names, paths, and contents stay on the PC.</p>
+        <ol class="setup-list"><li>Download and review the script.</li><li>Set CYBERBULL_API_URL and CYBERBULL_INGEST_TOKEN in the current PowerShell session.</li><li>Run it under your organization’s normal PowerShell policy. Administrator rights may be needed.</li></ol>
+        <p>Keep the connector token out of this webpage and Git. Android and iOS checks are not available yet.</p>
         <button class="outline-button full-width" value="close">Close</button>
       </form>
     </dialog>

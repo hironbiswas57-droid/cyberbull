@@ -1,38 +1,49 @@
 # Cyberbull
 
-Cyberbull is a defensive operations prototype with a TypeScript dashboard and simulated model, code, mail, network, and device signals. The UI uses a calm navy, green, and warm-neutral palette. All detections and control changes are demonstrations.
+Cyberbull is a staged security-operations prototype. The current dashboard uses simulated events by default. The local full-stack mode adds an authenticated event API, a local event log or optional PostgreSQL storage, a minimal AI signal SDK, and a Windows Defender quick-scan summary reporter.
 
-Live demo: https://cyberbull-defense-console.onrender.com
-
+Live static dashboard: https://cyberbull-defense-console.onrender.com
 [![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https%3A%2F%2Fgithub.com%2Fhironbiswas57-droid%2Fcyberbull)
 
-## Run locally
+## Run the full stack locally
 
-Requires Node.js 20 or later. In this directory, run:
+Requires Node.js 20 or later. From this directory:
 
     npm ci
-    npm run build
+    npm run dev
 
-The built static dashboard is in dist/. For a local Node demo server, run npm start after building. The browser interactions use local in-memory demo data; refreshing the page resets them. A small optional JSON API starter remains in server.mjs, but the static dashboard does not call it.
+Open http://localhost:3000. The dev command builds the TypeScript frontend with a same-origin API setting, then starts the Node API. Local event summaries are stored in data/events.jsonl. The folder is ignored by Git. The local dev server accepts operator and connector requests without tokens and binds to loopback only.
 
-## Render static site
+To try the API in production-like mode, set separate random values for CYBERBULL_ADMIN_TOKEN and CYBERBULL_INGEST_TOKEN, set NODE_ENV=production, and configure DATABASE_URL. Run npm run token:generate twice, once for each token; keep both outputs out of chat, Git, and logs. Production live ingestion is disabled when PostgreSQL is not configured.
 
-The Render Blueprint creates a static site and publishes dist/. Render static sites are free to deploy and served through a CDN. The Blueprint enables deployment from commits on main. This site does not use a paid web-service instance or a backend service.
+## API and connector setup
 
-Static sites have monthly included bandwidth and build-pipeline allowances. Check Render's current workspace usage and limits; exceeding allowances can affect service availability or incur usage charges depending on workspace billing settings. No paid service is configured here.
+- Operator dashboard reads: GET /api/v1/state (operator bearer token)
+- Operator acknowledgement: POST /api/v1/events/{id}/acknowledge (operator bearer token)
+- Connector ingest: POST /api/v1/events/ingest (connector bearer token)
+- Audit records: GET /api/v1/audit (operator bearer token)
+- Health: GET /healthz
 
-The dashboard is static and public. It has no authenticated operator sessions, persistent storage, or server-side actions. Its buttons change browser-local simulation data only. The site does not connect to or protect a real model, repository, mailbox, network, encryption key, or device. It does not send alerts. Do not treat the demo as proof of protection.
+The backend accepts allowlisted signal codes, not arbitrary event summaries. It stores a generic server-generated description and numeric scan count where applicable. It does not accept message bodies, raw prompts, source code, file paths, hostnames, or credentials. See [architecture and rollout](docs/architecture.md) for the schema, permission limits, rollout, and threat model.
+
+The Windows connector is [Invoke-CyberbullDefenderQuickScan.ps1](connectors/windows/Invoke-CyberbullDefenderQuickScan.ps1). It starts a local Microsoft Defender quick scan and sends only completion/detection counts. Set CYBERBULL_API_URL and CYBERBULL_INGEST_TOKEN in the current PowerShell process, then run the script. Do not bypass PowerShell execution policy; follow your organization’s signed-script rules. Android and iOS connectors are not implemented: Android would be limited to owner-selected files and supported posture signals; iOS requires posture or authorized MDM data.
+
+AI applications can use the TypeScript helper at [connectors/ai-sdk.ts](connectors/ai-sdk.ts). It sends one allowlisted signal code and requires HTTPS for remote APIs. Keep its connector token only in the server-side AI application.
+
+## Render deployment
+
+The Render Blueprint describes a static dashboard, a separate free Node API, and a free PostgreSQL database. The static site remains demo-only until that Blueprint is applied and the API is configured. The public API URL in the static build is not a secret; operator and connector tokens remain server-side and are entered or provisioned separately.
+
+Free is not durable: Render’s free web service can sleep/restart, its local filesystem is ephemeral, and Render’s free PostgreSQL offering has a limited lifetime (published docs have stated 30 days). Confirm current plan terms before deploying. This configuration selects only free plans. Do not use the free database for long-term security records. If you need durable production logs, select an appropriate database plan deliberately and review its cost before enabling it. No paid resource has been provisioned by this repository update.
 
 ## Media API placeholder
 
-The interface includes a provider-agnostic media API placeholder, with no provider selected, endpoint, API call, or key configured. Before adding a provider, confirm its current free tier, terms, and limits. A static frontend cannot safely hold API credentials: any key shipped to the browser is public. A real integration needs a separately deployed server-side adapter. No paid provider is selected or called by this project.
+The dashboard includes a provider placeholder only. No provider, endpoint, call, or key is configured. Confirm a provider’s current free tier before integration. Static frontend variables are public; keep any credential in a backend adapter environment variable. This repo does not select or call a paid media API.
 
-## Integration ZIP catalogue
+## Public repository and ZIPs
 
-Add reviewed ZIP packages under integration-zips/frontend/, backend/, protocols/, or other/. The build copies committed packages into dist/integrations/ and generates a JSON catalogue. Adding a ZIP does not automatically integrate its contents into the app; inspect and implement reviewed code changes explicitly.
-
-This repository and deployed site are public. Do not add API keys, credentials, private collaborator files, personal data, or confidential material to Git or ZIPs.
+The repository and Render site are public. Never commit credentials, personal data, private collaborator files, or secret-bearing ZIPs. Packages under integration-zips/ are published as downloads and are not automatically unpacked or executed. Inspect and integrate their contents through reviewed code changes.
 
 ## Windows SMB exchange
 
-The repository also contains an optional Windows SMB send/receive workflow. See docs/windows-smb-setup.md. Review files received through SMB and use Git commits for project history.
+The repository also contains an optional Windows SMB send/receive workflow. See [Windows SMB setup](docs/windows-smb-setup.md). SMB stays on the owner-controlled network; remote collaborators use HTTPS or Git rather than exposing SMB publicly.

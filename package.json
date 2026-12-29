@@ -7,11 +7,15 @@
     "node": ">=20"
   },
   "scripts": {
-    "build": "node scripts/build-site.mjs && tsc --project tsconfig.json",
+    "build": "node scripts/build-site.mjs && tsc --project tsconfig.json && tsc --project connectors/tsconfig.json",
     "start": "node server.mjs",
-    "dev": "npm run build && node server.mjs"
+    "dev": "node scripts/dev.mjs",
+    "token:generate": "node scripts/generate-token.mjs"
   },
   "devDependencies": {
     "typescript": "^7.0.2"
+  },
+  "dependencies": {
+    "pg": "^8.16.3"
   }
 }

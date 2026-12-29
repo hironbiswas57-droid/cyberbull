@@ -5,6 +5,9 @@ services:
     buildCommand: npm ci && npm run build
     staticPublishPath: dist
     autoDeployTrigger: commit
+    envVars:
+      - key: CYBERBULL_API_BASE
+        value: https://cyberbull-api.onrender.com
     headers:
       - path: /*
         name: X-Content-Type-Options
@@ -17,4 +20,33 @@ services:
         value: no-referrer
       - path: /*
         name: Content-Security-Policy
-        value: "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'"
+        value: "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self' https://cyberbull-api.onrender.com; object-src 'none'; base-uri 'none'; frame-ancestors 'none'"
+  - type: web
+    name: cyberbull-api
+    runtime: node
+    plan: free
+    buildCommand: npm ci
+    startCommand: npm start
+    healthCheckPath: /healthz
+    autoDeployTrigger: commit
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: PGSSL
+        value: require
+      - key: CYBERBULL_ALLOWED_ORIGIN
+        value: https://cyberbull-defense-console.onrender.com
+      - key: CYBERBULL_ADMIN_TOKEN
+        sync: false
+      - key: CYBERBULL_INGEST_TOKEN
+        sync: false
+      - key: DATABASE_URL
+        fromDatabase:
+          name: cyberbull-events
+          property: connectionString
+
+databases:
+  - name: cyberbull-events
+    databaseName: cyberbull_events
+    user: cyberbull
+    plan: free

@@ -2,6 +2,7 @@
 Incoming/
 dist/
 node_modules/
+data/
 
 # Common local secrets and credentials
 .env
