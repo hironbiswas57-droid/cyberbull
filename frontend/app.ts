@@ -266,7 +266,7 @@ function acknowledgeEvent(item: string): void {
 }
 
 function mountNetworkScene(): void {
-  const host = element<HTMLDivElement>("hero-art");
+  const host = element<HTMLDivElement>("landing-hero");
   const canvas = element<HTMLCanvasElement>("network-scene");
   if (window.matchMedia("(prefers-reduced-motion: reduce)").matches || !window.IntersectionObserver) return;
 
@@ -284,12 +284,14 @@ function mountNetworkScene(): void {
   renderer.setPixelRatio(rendererDpr);
   renderer.setClearColor(0x000000, 0);
 
-  const nodeCount = 34;
+  const aspect = Math.max(1, host.clientWidth / Math.max(1, host.clientHeight));
+  const worldWidth = Math.min(12.4, aspect * 5.5);
+  const nodeCount = 42;
   const nodes = Array.from({ length: nodeCount }, (_, index) => {
     const seed = index + 1;
     return {
-      x: (Math.sin(seed * 91.7) * 0.5 + 0.5) * 6.2 - 3.1,
-      y: (Math.sin(seed * 41.3 + 7) * 0.5 + 0.5) * 3.8 - 1.9,
+      x: (Math.sin(seed * 91.7) * 0.5 + 0.5) * worldWidth - worldWidth / 2,
+      y: (Math.sin(seed * 41.3 + 7) * 0.5 + 0.5) * 4.8 - 2.4,
       z: (Math.sin(seed * 17.1) * 0.5 + 0.5) * 1.1 - 0.55,
       phase: seed * 0.83,
     };
@@ -299,7 +301,7 @@ function mountNetworkScene(): void {
     for (let right = left + 1; right < nodeCount; right += 1) {
       const dx = nodes[left].x - nodes[right].x;
       const dy = nodes[left].y - nodes[right].y;
-      if (dx * dx + dy * dy < 1.18 && edges.length < 92) edges.push([left, right]);
+      if (dx * dx + dy * dy < 1.5 && edges.length < 125) edges.push([left, right]);
     }
   }
 
