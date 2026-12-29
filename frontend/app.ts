@@ -117,6 +117,8 @@ let showAllEvents = false;
 let currentPage: PageName = "home";
 let operatorToken = "";
 let liveState: ApiState | null = null;
+let liveSocket: WebSocket | null = null;
+let streamRetryTimer: number | undefined;
 const configuredApi = appWindow.CYBERBULL_CONFIG?.apiBase || "";
 const apiBase = configuredApi === "same-origin" ? window.location.origin : configuredApi.replace(/\/$/, "");
 
@@ -132,6 +134,9 @@ async function apiRequest<T>(path: string, options: RequestInit = {}): Promise<T
 }
 
 function lockLiveView(): void {
+  if (streamRetryTimer !== undefined) window.clearTimeout(streamRetryTimer);
+  liveSocket?.close(1000, "Operator session locked");
+  liveSocket = null;
   operatorToken = "";
   liveState = null;
   element<HTMLInputElement>("admin-token").value = "";
@@ -142,8 +147,36 @@ function lockLiveView(): void {
 
 async function refreshLive(): Promise<void> {
   if (!apiBase || !operatorToken) return;
+  if (liveSocket?.readyState === WebSocket.OPEN) return;
   try { liveState = await apiRequest<ApiState>("/api/v1/state"); render(); }
   catch (error) { toast(error instanceof Error ? error.message : "Backend refresh failed."); }
+}
+
+function openLiveStream(): void {
+  if (!apiBase || !operatorToken || !liveState || (liveSocket && liveSocket.readyState < WebSocket.CLOSING)) return;
+  const endpoint = new URL("/api/v1/stream", apiBase);
+  endpoint.protocol = endpoint.protocol === "https:" ? "wss:" : "ws:";
+  const socket = new WebSocket(endpoint);
+  liveSocket = socket;
+  socket.addEventListener("open", () => {
+    if (socket === liveSocket && operatorToken) socket.send(JSON.stringify({ type: "authenticate", token: operatorToken }));
+  });
+  socket.addEventListener("message", (message) => {
+    try {
+      const payload = JSON.parse(String(message.data)) as { type?: string; state?: ApiState };
+      if (payload.type === "state" && payload.state?.mode === "live") {
+        liveState = payload.state;
+        render();
+        if (currentPage === "audit") void loadAudit();
+      }
+    } catch { socket.close(1008, "Invalid server message"); }
+  });
+  socket.addEventListener("close", () => {
+    if (socket !== liveSocket) return;
+    liveSocket = null;
+    if (operatorToken && liveState) streamRetryTimer = window.setTimeout(openLiveStream, 5_000);
+  });
+  socket.addEventListener("error", () => socket.close());
 }
 
 function toast(message: string): void {
@@ -333,6 +366,7 @@ element("unlock-button").addEventListener("click", async () => {
   try {
     await apiRequest<{ authenticated: boolean }>("/api/v1/operator/check");
     liveState = await apiRequest<ApiState>("/api/v1/state");
+    openLiveStream();
     element<HTMLInputElement>("admin-token").value = "";
     element("access-message").textContent = "Connected for this page session. The token is held in memory only.";
     render();

@@ -10,5 +10,5 @@
     "rootDir": ".",
     "outDir": "../dist/sdk"
   },
-  "files": ["ai-sdk.ts"]
+  "files": ["ai-sdk.ts", "zeek-telemetry.ts"]
 }

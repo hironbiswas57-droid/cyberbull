@@ -22,6 +22,7 @@ To try the API in production-like mode, set separate random values for CYBERBULL
 - Operator acknowledgement: POST /api/v1/events/{id}/acknowledge (operator bearer token)
 - Connector ingest: POST /api/v1/events/ingest (connector bearer token)
 - Audit records: GET /api/v1/audit (operator bearer token)
+- Live normalized state: WebSocket `/api/v1/stream` (operator token sent as the first message, never in the URL)
 - Health: GET /healthz
 
 The backend accepts allowlisted signal codes, not arbitrary event summaries. It stores a generic server-generated description and numeric scan count where applicable. It does not accept message bodies, raw prompts, source code, file paths, hostnames, or credentials. See [architecture and rollout](docs/architecture.md) for the schema, permission limits, rollout, and threat model.
@@ -29,6 +30,8 @@ The backend accepts allowlisted signal codes, not arbitrary event summaries. It 
 The Windows connector is [Invoke-CyberbullDefenderQuickScan.ps1](connectors/windows/Invoke-CyberbullDefenderQuickScan.ps1). It starts a local Microsoft Defender quick scan and sends only completion/detection counts. Set CYBERBULL_API_URL and CYBERBULL_INGEST_TOKEN in the current PowerShell process, then run the script. Do not bypass PowerShell execution policy; follow your organization’s signed-script rules. Android and iOS connectors are not implemented: Android would be limited to owner-selected files and supported posture signals; iOS requires posture or authorized MDM data.
 
 AI applications can use the TypeScript helper at [connectors/ai-sdk.ts](connectors/ai-sdk.ts). It sends one allowlisted signal code and requires HTTPS for remote APIs. Keep its connector token only in the server-side AI application.
+
+An owner-authorized Zeek deployment can use the independent [Zeek connection-log adapter](connectors/zeek-telemetry.ts) with a bounded window of `conn.log` JSON lines. It sends only volume/failure signal codes; it does not capture packets or transmit addresses, ports, or log rows. See [network telemetry notes](docs/network-telemetry.md) for thresholds, limits, and the source-code review boundary.
 
 ## Render deployment
 

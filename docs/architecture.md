@@ -8,6 +8,7 @@ flowchart LR
   UI -->|HTTPS + operator bearer token| API[Cyberbull API]
   WD[Windows Defender local reporter] -->|summary + connector token| API
   SDK[AI application SDK] -->|approved risk signals + connector token| API
+  ZEEK[Owner-operated Zeek log summarizer] -->|fixed metadata signal codes| API
   AND[Android companion\nproposed] -. authorized summaries .-> API
   IOS[iOS posture / MDM\nproposed] -. posture only .-> API
   GIT[Git provider app\nproposed] -. scoped webhooks .-> API
@@ -26,10 +27,12 @@ Solid arrows are implemented paths. Dotted paths are future integrations. The cu
 
 - TypeScript dashboard with simulated threat and policy events.
 - Node.js API with operator-only state and acknowledgement endpoints and a separate connector-only ingestion endpoint.
+- Authenticated WebSocket state stream for operators. It sends normalized events only; HTTP state remains authoritative and the dashboard falls back to polling.
 - Input allowlist, an 8 KB JSON body cap, an in-process rate limit, exact-origin CORS when configured, constant-time token comparison, HTTPS enforcement in the provided SDK/reporter, and security response headers.
 - Local JSON Lines event storage for development. Optional PostgreSQL event storage uses parameterized SQL and creates its table at startup.
 - TypeScript AI signal helper that submits only a fixed signal code; the API derives category, severity, and summary.
 - Windows PowerShell reporter that asks Microsoft Defender to run a quick scan locally and submits a count/status summary. It does not upload file contents, names, or paths.
+- Independent TypeScript adapter that analyzes owner-selected Zeek `conn.log` JSON windows locally and emits only volume/failure signal codes. It does not start packet capture or transmit rows, addresses, ports, or service names.
 
 The backend does not execute policy actions, inspect raw prompts or emails, call media APIs, rotate real keys, or scan Android/iOS devices. The policy switches and key label on the dashboard remain demo controls.
 
@@ -55,7 +58,8 @@ Free services are prototype infrastructure, not an availability or retention gua
 | AI agent SDK (implemented minimal helper) | AI application owner installs the helper and creates a connector token. | Allowlisted signal code only; the server derives category, severity, and summary | Raw prompts, completions, tool arguments, secrets, user identifiers, source code | Timeouts/errors are returned to caller; caller should queue/retry with a bounded policy. Remove helper and rotate/revoke token. |
 | Git provider app (proposed) | Install an owner-approved GitHub App with read-only repository metadata/check permissions for selected repositories. | Repository identifier alias, commit/check outcome, policy version digest | Source contents, write/admin permissions, deploy secrets | Webhook signature and replay checks required. Uninstall app and revoke webhook secret. |
 | Email provider (proposed) | Use provider OAuth with the narrowest event/metadata scope the provider offers; owner consent required. | Rate, sender-domain reputation verdict, message-ID hash, delivery metadata | Message body, attachments, contacts, mailbox credentials | Quota/permission errors become connector health events. Revoke OAuth grant and remove webhook. |
-| Network collector (proposed) | Install only on a network the owner administers; read-only flow/DNS metadata collection by default. | Aggregated counts, destination category or reputation verdict, timestamps | TLS decryption, packet payloads, credentials, networks outside owner control | Collector heartbeat marks data stale; stop service and revoke its token. SMB is never exposed publicly. |
+| Zeek connection-log adapter (implemented, optional) | Owner separately installs and configures Zeek on a network they administer; an application supplies bounded `conn.log` JSON windows to the Cyberbull adapter. | Fixed network volume or failed-connection signal code | Packet payloads, addresses, ports, service labels, raw Zeek rows, credentials | Invalid lines are skipped; empty input does not imply healthy telemetry. Stop the caller and rotate/revoke the connector token. |
+| Other network collector (proposed) | Install only on a network the owner administers; read-only flow/DNS metadata collection by default. | Aggregated counts or an owner-derived reputation verdict | TLS decryption, packet payloads, credentials, networks outside owner control | Collector heartbeat marks data stale; stop service and revoke its token. SMB is never exposed publicly. |
 
 All connector tokens are separate from the operator token. They should be random, scoped, revocable, stored only in environment/secret storage, and rotated after exposure. The currently implemented MVP uses one ingest token shared by configured connectors; production rollout should replace it with per-connector credentials and server-side hashes before onboarding multiple owners.
 
@@ -65,6 +69,8 @@ All connector tokens are separate from the operator token. They should be random
 
 Allowed source values: `windows_defender`, `android_file_scan`, `ios_posture`, `ai_agent_sdk`, `git_provider`, `email_provider`, and `network_collector`.
 
+The Zeek adapter can submit `network_connection_volume_spike` or `network_failed_connection_burst`. These indicate a coarse threshold crossing, not an attack verdict or model attribution.
+
 Allowed categories: `device_scan`, `device_posture`, `guardrail`, `agent_behavior`, `phishing_signal`, `malware_signal`, `repository_integrity`, and `network_signal`.
 
 - `GET /healthz`: liveness and storage readiness; public.
@@ -73,6 +79,7 @@ Allowed categories: `device_scan`, `device_posture`, `guardrail`, `agent_behavio
 - `POST /api/v1/events/ingest`: connector token required.
 - `POST /api/v1/events/{id}/acknowledge`: operator token required; records review status.
 - `GET /api/v1/audit`: operator token required; reads ingestion and acknowledgement audit records.
+- `WS /api/v1/stream`: operator token in the first message; production requires the exact configured origin. The stream is read-only.
 
 Tokens use `Authorization: Bearer …`. Browser code stores the operator token in memory only. Do not log authorization headers or request bodies. Event and audit retention is currently indefinite in local storage/PostgreSQL; set a deletion/retention job and document the retention window before collecting real telemetry. PostgreSQL stores audit actions separately from mutable event review state.
 
@@ -81,7 +88,7 @@ Tokens use `Authorization: Bearer …`. Browser code stores the operator token i
 | Threat | Controls in this MVP | Remaining work |
 |---|---|---|
 | Compromised connector | Separate ingest token; narrow event schema; body cap; rate limit | Per-connector tokens, quotas, revocation UI, signed requests/replay protection |
-| Forged events | Bearer-token requirement and TLS for remote connectors | HMAC signatures with timestamp/nonce, provider webhook signature verification |
+| Forged events | Bearer-token requirement and TLS for remote connectors; operator auth for event stream | Per-connector credentials, HMAC signatures with timestamp/nonce, provider webhook signature verification |
 | Leaked credentials | No tokens in frontend bundle; environment variables; no request-body logging | Secret manager, per-connector hash storage, rotation/revocation audit, leak detection |
 | Prompt injection | Category/summary event record; no raw prompt accepted | Instrument each AI app’s trust boundaries; evaluate retrieved content and tool calls; defense-in-depth tests |
 | Phishing | Connector can send a summarized signal | Provider integration and calibrated benign test corpus; false-positive workflow |
@@ -89,6 +96,7 @@ Tokens use `Authorization: Bearer …`. Browser code stores the operator token i
 | Noisy alerts | Severity and operator acknowledgement | Deduplication, suppression windows, calibration and escalation rules |
 | Malicious ZIP | Bundles are public inputs, not auto-executed; review before integration | Archive scanning, provenance/signature checks, SBOM and isolated build pipeline |
 | Backend outage | Local reporter errors; dashboard remains usable in demo mode | Connector-side bounded queue, health alerts, backup/restore and recovery drills |
+| Slow or unauthenticated WebSocket clients | One-kilobyte frame cap, five-second auth deadline, 50-client cap, one-megabyte queued-output close, no client commands | Per-user sessions and operational monitoring before multi-owner use |
 | Public dashboard exposure | Dashboard displays generic demo data; API state requires operator token | Add login/OIDC and per-user RBAC before sharing live data; protect logs and origin config |
 
 ## Capability boundary
@@ -101,6 +109,7 @@ Tokens use `Authorization: Bearer …`. Browser code stores the operator token i
 | Guardrail breakage | AI SDK can submit an owner-generated guardrail signal | Framework adapters, policy-version tracking, test evaluation | Requires instrumentation in the app; detection is probabilistic and can miss attacks |
 | Agent behavior | AI SDK can submit a short behavior signal | Tool-call baseline and anomaly scoring | Needs approved agent telemetry; avoid collecting raw tool payloads |
 | AI-assisted phishing/malware | Generic categories accepted by API | Provider/endpoint/repository/network adapters and benign simulations | “WormGPT-style” describes a threat class, not a reliably attributable model identity |
+| Network telemetry | Optional Zeek `conn.log` summary adapter and authenticated WebSocket event stream | Owner-authorized sensor integrations, calibrated baselines, benign simulations | No packet capture or decryption in Cyberbull; results require Zeek separately installed on an authorized network |
 | Automated containment | Not implemented | Narrow, reversible, opt-in action adapter with explicit approval and rollback | Requires separate integrations and policy review; never infer authorization from an alert |
 | Media API | Placeholder only | Provider-specific server adapter after free-tier review | No key can be safely embedded in a static site |
 

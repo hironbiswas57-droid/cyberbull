@@ -4,6 +4,7 @@ import path from "node:path";
 import { randomBytes, timingSafeEqual } from "node:crypto";
 import { fileURLToPath } from "node:url";
 import { Pool } from "pg";
+import { WebSocketServer, WebSocket } from "ws";
 
 const root = path.dirname(fileURLToPath(import.meta.url));
 const webRoot = path.join(root, "dist");
@@ -18,6 +19,7 @@ const now = () => new Date().toISOString();
 const eventId = () => "CB-" + randomBytes(8).toString("hex").toUpperCase();
 const rateBuckets = new Map();
 const allowedOrigin = process.env.CYBERBULL_ALLOWED_ORIGIN || "";
+const streamServer = new WebSocketServer({ noServer: true, maxPayload: 1024, perMessageDeflate: false, clientTracking: true });
 
 const controls = [
   { id: "prompt", name: "Prompt boundary checks", detail: "Flag untrusted instructions in attached context", enabled: true },
@@ -106,6 +108,8 @@ function validateEvent(input) {
     malware_verdict: ["malware_signal", "high", "Connector reported a malware verdict."],
     repository_policy_change: ["repository_integrity", "medium", "Connector reported a repository policy change."],
     network_reputation_signal: ["network_signal", "medium", "Collector reported a network reputation signal."],
+    network_connection_volume_spike: ["network_signal", "medium", "Authorized network metadata collector reported an unusual connection volume."],
+    network_failed_connection_burst: ["network_signal", "medium", "Authorized network metadata collector reported a high ratio of failed or unanswered connections."],
     device_posture_check: ["device_posture", "low", "Device connector reported a posture check result."],
   };
   const sources = new Set(["windows_defender", "android_file_scan", "ios_posture", "ai_agent_sdk", "git_provider", "email_provider", "network_collector"]);
@@ -120,7 +124,7 @@ function validateEvent(input) {
     ios_posture: ["device_posture_check"],
     git_provider: ["repository_policy_change"],
     email_provider: ["phishing_pattern", "malware_verdict"],
-    network_collector: ["network_reputation_signal", "phishing_pattern", "malware_verdict"],
+    network_collector: ["network_reputation_signal", "network_connection_volume_spike", "network_failed_connection_burst", "phishing_pattern", "malware_verdict"],
   };
   if (!sourceCodes[input.source].includes(input.code)) throw new Error("Signal code is not permitted for this source.");
   const count = input.count === undefined ? undefined : Number(input.count);
@@ -227,6 +231,7 @@ const server = createServer(async (req, res) => {
     try {
       const event = validateEvent(await readJson(req));
       await appendEvent(event);
+      void broadcastState();
       return send(res, 201, { accepted: true, id: event.id, occurredAt: event.occurredAt }, origin);
     } catch (error) {
       const unavailable = !storageReady || error.message?.includes("storage") || error.message?.includes("DATABASE_URL");
@@ -240,6 +245,7 @@ const server = createServer(async (req, res) => {
     if (rateLimited(req)) return send(res, 429, { error: "Rate limit reached. Retry later." }, origin);
     try {
       if (!(await acknowledge(ackMatch[1]))) return send(res, 404, { error: "Event not found." }, origin);
+      void broadcastState();
       return send(res, 200, statePayload(await listEvents()), origin);
     } catch { return send(res, 503, { error: "Event storage is unavailable." }, origin); }
   }
@@ -266,11 +272,66 @@ const server = createServer(async (req, res) => {
   }
 });
 
+server.on("upgrade", (req, socket, head) => {
+  let pathname = "";
+  try { pathname = new URL(req.url || "/", "http://localhost").pathname; }
+  catch { socket.write("HTTP/1.1 400 Bad Request\r\nConnection: close\r\n\r\n"); socket.destroy(); return; }
+  if (pathname !== "/api/v1/stream") {
+    socket.write("HTTP/1.1 404 Not Found\r\nConnection: close\r\n\r\n"); socket.destroy(); return;
+  }
+  const origin = String(req.headers.origin || "");
+  const sameLocalOrigin = !production && Boolean(origin) && origin === `http://${req.headers.host}`;
+  if ((production && (!allowedOrigin || origin !== allowedOrigin)) || (!production && origin && !sameLocalOrigin)) {
+    socket.write("HTTP/1.1 403 Forbidden\r\nConnection: close\r\n\r\n"); socket.destroy(); return;
+  }
+  if (streamServer.clients.size >= 50) {
+    socket.write("HTTP/1.1 503 Service Unavailable\r\nConnection: close\r\n\r\n"); socket.destroy(); return;
+  }
+  streamServer.handleUpgrade(req, socket, head, (client) => streamServer.emit("connection", client, req));
+});
+
+const streamAuthenticated = new WeakSet();
+streamServer.on("connection", (client) => {
+  const authDeadline = setTimeout(() => { if (!streamAuthenticated.has(client)) client.close(1008, "Authentication required"); }, 5000);
+  client.on("message", async (data) => {
+    if (streamAuthenticated.has(client)) { client.close(1008, "Read-only stream"); return; }
+    try {
+      const message = JSON.parse(data.toString());
+      if (message.type !== "authenticate" || typeof message.token !== "string" || message.token.length > 512 || !safeEqual(message.token, adminToken)) {
+        client.close(1008, "Invalid operator token"); return;
+      }
+      clearTimeout(authDeadline);
+      streamAuthenticated.add(client);
+      client.send(JSON.stringify({ type: "ready" }));
+      if (storageReady && client.readyState === WebSocket.OPEN) client.send(JSON.stringify({ type: "state", state: statePayload(await listEvents()) }));
+    } catch { client.close(1008, "Invalid authentication message"); }
+  });
+  client.on("close", () => clearTimeout(authDeadline));
+  client.on("error", () => clearTimeout(authDeadline));
+});
+
+async function broadcastState() {
+  if (!storageReady || streamServer.clients.size === 0) return;
+  try {
+    const payload = JSON.stringify({ type: "state", state: statePayload(await listEvents()) });
+    for (const client of streamServer.clients) {
+      if (!streamAuthenticated.has(client) || client.readyState !== WebSocket.OPEN) continue;
+      if (client.bufferedAmount > 1_048_576) { client.close(1013, "Slow consumer"); continue; }
+      client.send(payload, (error) => { if (error) client.terminate(); });
+    }
+  } catch { /* HTTP state and audit endpoints remain the source of truth. */ }
+}
+
 await initStore();
 if (production && !adminToken) console.warn("CYBERBULL_ADMIN_TOKEN is unset; operator routes fail closed.");
 if (production && !ingestToken) console.warn("CYBERBULL_INGEST_TOKEN is unset; connector ingestion fails closed.");
 if (!storageReady) console.warn(storageError);
 server.listen(port, production ? "0.0.0.0" : "127.0.0.1", () => console.log("Cyberbull API listening on " + port));
-async function close() { server.close(); if (pool) await pool.end(); }
+async function close() {
+  for (const client of streamServer.clients) client.close(1001, "Server shutting down");
+  streamServer.close();
+  server.close();
+  if (pool) await pool.end();
+}
 process.on("SIGINT", close);
 process.on("SIGTERM", close);
