@@ -1,3 +1,5 @@
+import * as THREE from "three";
+
 type Severity = "High" | "Medium" | "Low";
 type EventState = "Review" | "Contained" | "Acknowledged";
 type AssetState = "protected" | "watch" | "review";
@@ -263,6 +265,127 @@ function acknowledgeEvent(item: string): void {
   toast("Demo event acknowledged.");
 }
 
+function mountNetworkScene(): void {
+  const host = element<HTMLDivElement>("hero-art");
+  const canvas = element<HTMLCanvasElement>("network-scene");
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches || !window.IntersectionObserver) return;
+
+  let renderer: THREE.WebGLRenderer;
+  try {
+    renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: false, powerPreference: "low-power" });
+  } catch {
+    return;
+  }
+
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(47, 1, 0.1, 30);
+  camera.position.z = 8;
+  const rendererDpr = Math.min(window.devicePixelRatio || 1, 1.35);
+  renderer.setPixelRatio(rendererDpr);
+  renderer.setClearColor(0x000000, 0);
+
+  const nodeCount = 34;
+  const nodes = Array.from({ length: nodeCount }, (_, index) => {
+    const seed = index + 1;
+    return {
+      x: (Math.sin(seed * 91.7) * 0.5 + 0.5) * 6.2 - 3.1,
+      y: (Math.sin(seed * 41.3 + 7) * 0.5 + 0.5) * 3.8 - 1.9,
+      z: (Math.sin(seed * 17.1) * 0.5 + 0.5) * 1.1 - 0.55,
+      phase: seed * 0.83,
+    };
+  });
+  const edges: Array<[number, number]> = [];
+  for (let left = 0; left < nodeCount; left += 1) {
+    for (let right = left + 1; right < nodeCount; right += 1) {
+      const dx = nodes[left].x - nodes[right].x;
+      const dy = nodes[left].y - nodes[right].y;
+      if (dx * dx + dy * dy < 1.18 && edges.length < 92) edges.push([left, right]);
+    }
+  }
+
+  const pointGeometry = new THREE.BufferGeometry();
+  const pointPositions = new Float32Array(nodeCount * 3);
+  pointGeometry.setAttribute("position", new THREE.BufferAttribute(pointPositions, 3));
+  const pointMaterial = new THREE.PointsMaterial({ color: 0x829b89, size: 0.055, transparent: true, opacity: 0.8, sizeAttenuation: true });
+  scene.add(new THREE.Points(pointGeometry, pointMaterial));
+
+  const lineGeometry = new THREE.BufferGeometry();
+  const linePositions = new Float32Array(edges.length * 6);
+  lineGeometry.setAttribute("position", new THREE.BufferAttribute(linePositions, 3));
+  const lineMaterial = new THREE.LineBasicMaterial({ color: 0x84998d, transparent: true, opacity: 0.26 });
+  scene.add(new THREE.LineSegments(lineGeometry, lineMaterial));
+
+  const resize = (): void => {
+    const width = Math.max(1, host.clientWidth);
+    const height = Math.max(1, host.clientHeight);
+    camera.aspect = width / height;
+    camera.updateProjectionMatrix();
+    renderer.setSize(width, height, false);
+  };
+  const resizeObserver = new ResizeObserver(resize);
+  resizeObserver.observe(host);
+  resize();
+
+  let active = false;
+  let frame = 0;
+  const animate = (time: number): void => {
+    if (!active || document.visibilityState !== "visible") return;
+    for (let index = 0; index < nodeCount; index += 1) {
+      const node = nodes[index];
+      const offset = index * 3;
+      pointPositions[offset] = node.x + Math.sin(time * 0.00019 + node.phase) * 0.045;
+      pointPositions[offset + 1] = node.y + Math.cos(time * 0.00016 + node.phase) * 0.07;
+      pointPositions[offset + 2] = node.z + Math.sin(time * 0.00012 + node.phase) * 0.09;
+    }
+    for (let index = 0; index < edges.length; index += 1) {
+      const [left, right] = edges[index];
+      const leftOffset = left * 3;
+      const rightOffset = right * 3;
+      const lineOffset = index * 6;
+      linePositions[lineOffset] = pointPositions[leftOffset];
+      linePositions[lineOffset + 1] = pointPositions[leftOffset + 1];
+      linePositions[lineOffset + 2] = pointPositions[leftOffset + 2];
+      linePositions[lineOffset + 3] = pointPositions[rightOffset];
+      linePositions[lineOffset + 4] = pointPositions[rightOffset + 1];
+      linePositions[lineOffset + 5] = pointPositions[rightOffset + 2];
+    }
+    pointGeometry.attributes.position.needsUpdate = true;
+    lineGeometry.attributes.position.needsUpdate = true;
+    renderer.render(scene, camera);
+    frame = window.requestAnimationFrame(animate);
+  };
+
+  const visibilityObserver = new IntersectionObserver(([entry]) => {
+    if (entry.isIntersecting && !active) {
+      active = true;
+      host.classList.add("has-webgl");
+      frame = window.requestAnimationFrame(animate);
+    } else if (!entry.isIntersecting && active) {
+      active = false;
+      window.cancelAnimationFrame(frame);
+    }
+  }, { threshold: 0.05 });
+  visibilityObserver.observe(host);
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "hidden") {
+      window.cancelAnimationFrame(frame);
+    } else if (active) {
+      frame = window.requestAnimationFrame(animate);
+    }
+  });
+  window.addEventListener("pagehide", () => {
+    active = false;
+    window.cancelAnimationFrame(frame);
+    visibilityObserver.disconnect();
+    resizeObserver.disconnect();
+    pointGeometry.dispose();
+    pointMaterial.dispose();
+    lineGeometry.dispose();
+    lineMaterial.dispose();
+    renderer.dispose();
+  }, { once: true });
+}
+
 function render(): void {
   const demoEvents = state.events;
   const activeControls = state.controls.filter((control) => control.enabled).length;
@@ -420,4 +543,5 @@ element("landing-date").textContent = new Intl.DateTimeFormat(undefined, { weekd
 syncRoute();
 
 render();
+mountNetworkScene();
 window.setInterval(() => { if (liveState) void refreshLive(); }, 15_000);

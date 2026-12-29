@@ -12,6 +12,7 @@ const outputBundles = path.join(outputRoot, "integrations");
 await rm(outputRoot, { recursive: true, force: true });
 await mkdir(outputRoot, { recursive: true });
 await cp(sourceSite, outputRoot, { recursive: true });
+await cp(path.join(repositoryRoot, "node_modules", "three", "LICENSE"), path.join(outputRoot, "THREE-LICENSE.txt"));
 await mkdir(path.join(outputRoot, "downloads"), { recursive: true });
 await cp(sourceWindowsConnector, path.join(outputRoot, "downloads", "Invoke-CyberbullDefenderQuickScan.ps1"));
 const apiBase = process.env.CYBERBULL_API_BASE || "";

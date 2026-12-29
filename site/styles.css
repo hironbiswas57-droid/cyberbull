@@ -356,6 +356,8 @@ h1, h2, .decision-rule strong { font-family: "Swift", "Georgia", "Times New Roma
 .secondary-link { display: inline-flex; align-items: center; gap: 10px; color: #557767; font-size: 11px; font-weight: 650; text-decoration: none; }
 .secondary-link:hover, .connector-card a:hover { text-decoration: underline; }
 .hero-art { min-height: 278px; position: relative; display: grid; place-items: center; }
+.hero-art canvas { position: absolute; inset: 0; z-index: 0; width: 100%; height: 100%; pointer-events: none; }
+.hero-art.has-webgl .orbit { opacity: .17; }
 .orbit { position: absolute; aspect-ratio: 1; border: 1px solid #a9bcb0; border-radius: 50%; transform: rotate(-23deg); }
 .orbit-one { width: 220px; border-style: dashed; opacity: .8; }
 .orbit-two { width: 166px; border-color: #9eb1a5; transform: rotate(32deg); }

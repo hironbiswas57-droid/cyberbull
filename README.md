@@ -5,6 +5,8 @@ Cyberbull is a staged security-operations prototype. The current dashboard uses 
 Live static dashboard: https://cyberbull-defense-console.onrender.com
 [![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https%3A%2F%2Fgithub.com%2Fhironbiswas57-droid%2Fcyberbull)
 
+The TypeScript landing page uses an original, reduced-motion-aware Three.js network background. The source asset references are catalogued in [UI reference assets](docs/ui-reference-assets.md); the supplied template screenshots and GIFs are not redistributed in the public site.
+
 ## Run the full stack locally
 
 Requires Node.js 20 or later. From this directory:

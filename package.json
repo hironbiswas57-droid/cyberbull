@@ -7,16 +7,19 @@
     "node": ">=20"
   },
   "scripts": {
-    "build": "node scripts/build-site.mjs && tsc --project tsconfig.json && tsc --project connectors/tsconfig.json",
+    "build": "node scripts/build-site.mjs && tsc --project tsconfig.json && tsc --project connectors/tsconfig.json && esbuild frontend/app.ts --bundle --format=iife --target=es2022 --minify --outfile=dist/app.js",
     "start": "node server.mjs",
     "dev": "node scripts/dev.mjs",
     "token:generate": "node scripts/generate-token.mjs"
   },
   "devDependencies": {
+    "@types/three": "^0.188.0",
+    "esbuild": "^0.28.2",
     "typescript": "^7.0.2"
   },
   "dependencies": {
     "pg": "^8.16.3",
+    "three": "^0.188.0",
     "ws": "^8.23.4"
   }
 }
