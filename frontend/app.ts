@@ -51,6 +51,16 @@ interface ApiState {
   events: ApiEvent[];
 }
 
+interface ApiAudit {
+  id: string;
+  eventId: string;
+  occurredAt: string;
+  action: string;
+  actor: string;
+}
+
+type PageName = "home" | "overview" | "incidents" | "guardrails" | "devices" | "connectors" | "surfaces" | "audit" | "settings";
+
 const appWindow = window as Window & { CYBERBULL_CONFIG?: { apiBase?: string } };
 
 const element = <T extends HTMLElement>(id: string): T => {
@@ -104,6 +114,7 @@ const scenarios: Record<Scenario, [string, string, Severity, string, EventState]
 };
 
 let showAllEvents = false;
+let currentPage: PageName = "home";
 let operatorToken = "";
 let liveState: ApiState | null = null;
 const configuredApi = appWindow.CYBERBULL_CONFIG?.apiBase || "";
@@ -143,6 +154,80 @@ function toast(message: string): void {
   item.textContent = message;
   region.append(item);
   window.setTimeout(() => item.remove(), 3800);
+}
+
+function routeEventsMarkup(events: ThreatEvent[]): string {
+  return events.map((event) => {
+    const action = event.state === "Review"
+      ? '<button class="row-action" data-ack="' + escapeHtml(event.id) + '" type="button">Acknowledge</button>'
+      : '<span class="row-dash">—</span>';
+    return '<tr><td><strong>' + escapeHtml(event.title) + '<small>' + escapeHtml(timeLabel(event.time)) + ' · ' + escapeHtml(event.id) + '</small></strong></td><td>' + escapeHtml(event.source) + '</td><td><span class="severity ' + event.severity.toLowerCase() + '">' + escapeHtml(event.severity) + '</span></td><td>' + escapeHtml(event.response) + '</td><td><span class="event-state ' + event.state.toLowerCase() + '">' + escapeHtml(event.state) + '</span></td><td>' + action + '</td></tr>';
+  }).join("") || '<tr><td colspan="6" class="loading-cell">No events to display.</td></tr>';
+}
+
+function renderRouteDetails(events: ThreatEvent[]): void {
+  element("route-event-rows").innerHTML = routeEventsMarkup(events);
+  element("route-event-count").textContent = events.length + (liveState ? " authorized events" : " demo events");
+  element("route-guardrail-count").textContent = state.controls.filter((control) => control.enabled).length + " ACTIVE";
+  element("route-guardrail-list").innerHTML = state.controls.map((control) => '<div class="guardrail-row"><span class="guardrail-icon" aria-hidden="true">◇</span><span class="guardrail-copy"><strong>' + escapeHtml(control.name) + '</strong><small>' + escapeHtml(control.detail) + '</small></span><button class="toggle ' + (control.enabled ? "on" : "") + '" data-toggle="' + escapeHtml(control.id) + '" type="button" role="switch" aria-checked="' + String(control.enabled) + '" aria-label="Toggle ' + escapeHtml(control.name) + '"><i></i></button></div>').join("");
+  element("route-asset-list").innerHTML = state.assets.map((asset) => '<div class="surface-row"><span class="asset-status ' + asset.status + '" aria-hidden="true"></span><span><strong>' + escapeHtml(asset.name) + '</strong><small>' + escapeHtml(asset.detail) + '</small></span><span class="asset-state-label">' + escapeHtml(asset.status) + '</span></div>').join("");
+  element("route-surface-count").textContent = state.assets.length + " illustrative surfaces";
+  element("settings-api").textContent = apiBase || "Local demo only";
+  element("landing-mode").textContent = liveState ? "LIVE CONNECTED" : "DEMO MODE";
+  element("landing-status-copy").textContent = liveState ? "Authorized live event summaries are connected. Device and AI coverage still depends on installed connectors." : "The dashboard is showing simulated signals. Connect an authorized backend to view live events.";
+  document.querySelectorAll<HTMLElement>(".route-data-label").forEach((label) => { label.textContent = liveState ? "AUTHORIZED LIVE EVENTS" : "DEMO DATA"; });
+}
+
+const pageTitles: Record<PageName, string> = {
+  home: "Home", overview: "Security overview", incidents: "Incident queue", guardrails: "Guardrails & behavior",
+  devices: "Device checks", connectors: "Connectors", surfaces: "Protected surfaces", audit: "Audit log", settings: "Settings",
+};
+
+function navigate(page: PageName): void {
+  currentPage = page;
+  document.querySelectorAll<HTMLElement>("[data-page]").forEach((view) => { view.hidden = view.dataset.page !== page; });
+  document.querySelectorAll<HTMLAnchorElement>(".nav-link").forEach((link) => {
+    const active = link.dataset.route === page;
+    link.classList.toggle("active", active);
+    if (active) link.setAttribute("aria-current", "page"); else link.removeAttribute("aria-current");
+  });
+  element("current-page-title").textContent = pageTitles[page];
+  if (page === "audit") void loadAudit();
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+async function loadAudit(): Promise<void> {
+  const list = element("audit-list");
+  if (!liveState || !operatorToken) {
+    element("audit-status-title").textContent = "Demo mode has no server audit records.";
+    element("audit-status-copy").textContent = "Connect with an operator token to view backend audit entries. Event retention depends on the configured storage.";
+    list.innerHTML = '<div class="empty-state">Connect to an authorized backend to read the audit log.</div>';
+    return;
+  }
+  list.innerHTML = '<div class="empty-state">Loading authorized audit entries…</div>';
+  try {
+    const result = await apiRequest<{ items: ApiAudit[] }>("/api/v1/audit");
+    element("audit-status-title").textContent = "Authenticated backend audit records.";
+    element("audit-status-copy").textContent = result.items.length + " entries returned. Confirm the backend retention policy before relying on this history.";
+    list.innerHTML = result.items.map((row) => '<article class="audit-row"><span class="audit-mark">✓</span><span><strong>' + escapeHtml(row.action.replaceAll("_", " ")) + '</strong><small>' + escapeHtml(row.actor) + " · " + escapeHtml(row.eventId) + '</small></span><time>' + escapeHtml(new Date(row.occurredAt).toLocaleString()) + '</time></article>').join("") || '<div class="empty-state">No audit entries recorded.</div>';
+  } catch (error) {
+    list.innerHTML = '<div class="empty-state">Audit records could not be loaded. ' + escapeHtml(error instanceof Error ? error.message : "Backend request failed.") + '</div>';
+  }
+}
+
+function acknowledgeEvent(item: string): void {
+  if (liveState) {
+    void apiRequest<ApiState>("/api/v1/events/" + encodeURIComponent(item) + "/acknowledge", { method: "POST", body: "{}" })
+      .then((data) => { liveState = data; render(); toast("Event acknowledged in the backend audit stream."); })
+      .catch((error: unknown) => toast(error instanceof Error ? error.message : "Acknowledgement failed."));
+    return;
+  }
+  const threat = state.events.find((candidate) => candidate.id === item);
+  if (!threat) return;
+  threat.state = "Acknowledged";
+  threat.response = "Acknowledged in this demo";
+  render();
+  toast("Demo event acknowledged.");
 }
 
 function render(): void {
@@ -186,15 +271,11 @@ function render(): void {
   element("event-count").textContent = events.length + (liveState ? " authorized events" : " simulated events");
   element("event-filter").setAttribute("aria-label", showAllEvents ? "Show latest five events" : "Show all events");
 
-  element("event-rows").innerHTML = displayedEvents.map((event) => {
-    const action = event.state === "Review"
-      ? '<button class="row-action" data-ack="' + escapeHtml(event.id) + '" type="button">Acknowledge</button>'
-      : '<span class="row-dash">—</span>';
-    return '<tr><td><strong>' + escapeHtml(event.title) + '<small>' + escapeHtml(timeLabel(event.time)) + ' · ' + escapeHtml(event.id) + '</small></strong></td><td>' + escapeHtml(event.source) + '</td><td><span class="severity ' + event.severity.toLowerCase() + '">' + escapeHtml(event.severity) + '</span></td><td>' + escapeHtml(event.response) + '</td><td><span class="event-state ' + event.state.toLowerCase() + '">' + escapeHtml(event.state) + '</span></td><td>' + action + '</td></tr>';
-  }).join("") || '<tr><td colspan="6" class="loading-cell">No demo signals recorded.</td></tr>';
+  element("event-rows").innerHTML = routeEventsMarkup(displayedEvents);
 
   element("guardrail-list").innerHTML = state.controls.map((control) => '<div class="guardrail-row"><span class="guardrail-icon" aria-hidden="true">◇</span><span class="guardrail-copy"><strong>' + escapeHtml(control.name) + '</strong><small>' + escapeHtml(control.detail) + '</small></span><button class="toggle ' + (control.enabled ? "on" : "") + '" data-toggle="' + escapeHtml(control.id) + '" type="button" role="switch" aria-checked="' + String(control.enabled) + '" aria-label="Toggle ' + escapeHtml(control.name) + '"><i></i></button></div>').join("");
   element("asset-list").innerHTML = state.assets.map((asset) => '<div class="asset-row"><span class="asset-status ' + asset.status + '" aria-hidden="true"></span><span><strong>' + escapeHtml(asset.name) + '</strong><small>' + escapeHtml(asset.detail) + '</small></span><span class="asset-state-label">' + escapeHtml(asset.status) + '</span></div>').join("");
+  renderRouteDetails(events);
 }
 
 function simulateThreat(scenario: Scenario): void {
@@ -213,8 +294,14 @@ element("refresh-button").addEventListener("click", () => {
 });
 element("simulate-button").addEventListener("click", () => element<HTMLDialogElement>("simulation-dialog").showModal());
 element("about-button").addEventListener("click", () => element<HTMLDialogElement>("about-dialog").showModal());
+element("landing-about").addEventListener("click", () => element<HTMLDialogElement>("about-dialog").showModal());
 element("media-help-button").addEventListener("click", () => element<HTMLDialogElement>("media-dialog").showModal());
 element("device-help-button").addEventListener("click", () => element<HTMLDialogElement>("device-dialog").showModal());
+element("device-help-windows").addEventListener("click", () => element<HTMLDialogElement>("device-dialog").showModal());
+element("incidents-simulate").addEventListener("click", () => element<HTMLDialogElement>("simulation-dialog").showModal());
+element("audit-refresh").addEventListener("click", () => { void loadAudit(); });
+element("settings-access").addEventListener("click", () => element("access-button").click());
+element("settings-about").addEventListener("click", () => element<HTMLDialogElement>("about-dialog").showModal());
 element("run-simulation").addEventListener("click", () => {
   const selected = element<HTMLSelectElement>("scenario-select").value as Scenario;
   simulateThreat(selected);
@@ -256,25 +343,16 @@ element("unlock-button").addEventListener("click", async () => {
     element("access-message").textContent = error instanceof Error ? error.message : "Backend connection failed.";
   }
 });
-element("event-rows").addEventListener("click", (event: MouseEvent) => {
+const handleEventRowClick = (event: MouseEvent): void => {
   if (!(event.target instanceof Element)) return;
   const button = event.target.closest<HTMLButtonElement>("[data-ack]");
   const item = button?.dataset.ack;
   if (!item) return;
-  if (liveState) {
-    void apiRequest<ApiState>("/api/v1/events/" + encodeURIComponent(item) + "/acknowledge", { method: "POST", body: "{}" })
-      .then((data) => { liveState = data; render(); toast("Event acknowledged in the backend audit stream."); })
-      .catch((error: unknown) => toast(error instanceof Error ? error.message : "Acknowledgement failed."));
-    return;
-  }
-  const threat = state.events.find((candidate) => candidate.id === item);
-  if (!threat) return;
-  threat.state = "Acknowledged";
-  threat.response = "Acknowledged in this demo";
-  render();
-  toast("Demo event acknowledged.");
-});
-element("guardrail-list").addEventListener("click", (event: MouseEvent) => {
+  acknowledgeEvent(item);
+};
+element("event-rows").addEventListener("click", handleEventRowClick);
+element("route-event-rows").addEventListener("click", handleEventRowClick);
+const handleGuardrailToggle = (event: MouseEvent): void => {
   if (!(event.target instanceof Element)) return;
   const button = event.target.closest<HTMLButtonElement>("[data-toggle]");
   const id = button?.dataset.toggle;
@@ -282,9 +360,11 @@ element("guardrail-list").addEventListener("click", (event: MouseEvent) => {
   if (!control) return;
   control.enabled = !control.enabled;
   render();
-});
+};
+element("guardrail-list").addEventListener("click", handleGuardrailToggle);
+element("route-guardrail-list").addEventListener("click", handleGuardrailToggle);
 element("event-filter").addEventListener("click", () => { showAllEvents = !showAllEvents; render(); });
-element("asset-view").addEventListener("click", () => element("assets").scrollIntoView({ behavior: "smooth" }));
+element("asset-view").addEventListener("click", () => { window.location.hash = "surfaces"; });
 element("date-label").textContent = new Intl.DateTimeFormat(undefined, { weekday: "long", month: "long", day: "numeric" }).format(new Date()).toUpperCase();
 element("access-button").addEventListener("click", () => {
   element("access-description").textContent = liveState
@@ -296,10 +376,14 @@ element("access-button").addEventListener("click", () => {
   element("access-message").textContent = "";
   element<HTMLDialogElement>("access-dialog").showModal();
 });
-document.querySelectorAll<HTMLAnchorElement>(".nav-link").forEach((link) => link.addEventListener("click", () => {
-  document.querySelectorAll(".nav-link").forEach((item) => item.classList.remove("active"));
-  link.classList.add("active");
-}));
+const routeNames: PageName[] = ["home", "overview", "incidents", "guardrails", "devices", "connectors", "surfaces", "audit", "settings"];
+function syncRoute(): void {
+  const requested = window.location.hash.replace(/^#\/?/, "").split("/")[0] as PageName;
+  navigate(routeNames.includes(requested) ? requested : "home");
+}
+window.addEventListener("hashchange", syncRoute);
+element("landing-date").textContent = new Intl.DateTimeFormat(undefined, { weekday: "long", month: "long", day: "numeric" }).format(new Date()).toUpperCase();
+syncRoute();
 
 render();
 window.setInterval(() => { if (liveState) void refreshLive(); }, 15_000);

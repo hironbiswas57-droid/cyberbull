@@ -13,16 +13,21 @@
   <body>
     <div class="app-shell">
       <aside class="sidebar">
-        <a class="brand" href="#overview" aria-label="Cyberbull overview">
+        <a class="brand" href="#home" aria-label="Cyberbull home" data-route="home">
           <span class="brand-mark" aria-hidden="true">C</span>
           <span class="brand-copy"><strong>CYBERBULL</strong><small>DEFENSIVE OPERATIONS</small></span>
         </a>
         <div class="workspace-label">WORKSPACE <span>DEMO</span></div>
         <nav class="primary-nav" aria-label="Primary navigation">
-          <a class="nav-link active" href="#overview"><span class="nav-icon">01</span> Overview</a>
-          <a class="nav-link" href="#incidents"><span class="nav-icon">02</span> Incidents <b id="nav-pending">0</b></a>
-          <a class="nav-link" href="#guardrails"><span class="nav-icon">03</span> Guardrails</a>
-          <a class="nav-link" href="#assets"><span class="nav-icon">04</span> Protected surfaces</a>
+          <a class="nav-link" href="#home" data-route="home"><span class="nav-icon">00</span> Home</a>
+          <a class="nav-link" href="#overview" data-route="overview"><span class="nav-icon">01</span> Overview</a>
+          <a class="nav-link" href="#incidents" data-route="incidents"><span class="nav-icon">02</span> Incidents <b id="nav-pending">0</b></a>
+          <a class="nav-link" href="#guardrails" data-route="guardrails"><span class="nav-icon">03</span> Guardrails</a>
+          <a class="nav-link" href="#devices" data-route="devices"><span class="nav-icon">04</span> Devices</a>
+          <a class="nav-link" href="#connectors" data-route="connectors"><span class="nav-icon">05</span> Connectors</a>
+          <a class="nav-link" href="#surfaces" data-route="surfaces"><span class="nav-icon">06</span> Surfaces</a>
+          <a class="nav-link" href="#audit" data-route="audit"><span class="nav-icon">07</span> Audit log</a>
+          <a class="nav-link" href="#settings" data-route="settings"><span class="nav-icon">08</span> Settings</a>
         </nav>
         <div class="sidebar-bottom">
           <div class="side-health"><span class="pulse-dot"></span><div><strong>Monitor online</strong><small>Local demo engine</small></div></div>
@@ -33,13 +38,40 @@
 
       <main class="main-content" id="overview">
         <header class="topbar">
-          <div class="breadcrumbs"><span>Cyberbull</span><span class="crumb-sep">/</span><strong>Security overview</strong></div>
+          <div class="breadcrumbs"><span>Cyberbull</span><span class="crumb-sep">/</span><strong id="current-page-title">Home</strong></div>
           <div class="top-actions">
             <span class="demo-pill" id="telemetry-pill"><i></i> SIMULATED TELEMETRY</span>
             <button class="quiet-button" id="refresh-button" type="button" aria-label="Refresh dashboard">↻ <span>Refresh</span></button>
             <button class="operator-button" id="access-button" type="button"><span class="avatar small">OP</span><span>Operator access</span><span class="chevron">⌄</span></button>
           </div>
         </header>
+
+        <section class="route-page landing-page" id="page-home" data-page="home">
+          <p class="eyebrow"><span id="landing-date">CYBERBULL</span> <span>·</span> DEFENSIVE OPERATIONS</p>
+          <div class="landing-hero">
+            <div class="landing-copy">
+              <span class="hero-kicker"><i></i> OWNER CONTROLLED · PRIVACY FIRST</span>
+              <h1>See the signal.<br><em>Keep the decision.</em></h1>
+              <p>One calm workspace for device checks, AI guardrail signals, and security events—with clear boundaries around what is connected and what remains local.</p>
+              <div class="hero-actions"><a class="primary-button" href="#overview" data-route="overview">Open security overview <span>→</span></a><a class="secondary-link" href="#connectors" data-route="connectors">Explore integrations <span>↗</span></a></div>
+            </div>
+            <div class="hero-art" aria-label="Illustration of a protected system boundary">
+              <div class="orbit orbit-one"></div><div class="orbit orbit-two"></div><div class="orbit orbit-three"></div>
+              <div class="shield-core"><span>CB</span><small>OWNER<br>CONTROL</small></div>
+              <span class="orbit-label label-ai">AI POLICY</span><span class="orbit-label label-device">DEVICES</span><span class="orbit-label label-events">EVENTS</span>
+            </div>
+          </div>
+          <div class="landing-status"><span class="status-mark">i</span><div><strong>Prototype environment</strong><small id="landing-status-copy">The dashboard is showing simulated signals. Connect an authorized backend to view live events.</small></div><span class="demo-pill" id="landing-mode">DEMO MODE</span></div>
+          <div class="landing-section-head"><div><p class="eyebrow">WORKSPACE</p><h2>Choose a security area</h2></div><span>Start with the signal you need to review</span></div>
+          <div class="feature-grid">
+            <a class="feature-card" href="#devices" data-route="devices"><span class="feature-number">01 / ENDPOINT</span><span class="feature-icon">⌘</span><h3>Device checks</h3><p>Run a Windows Defender quick scan locally. Mobile posture connectors are clearly marked as planned.</p><span class="feature-link">Open device security <b>→</b></span></a>
+            <a class="feature-card" href="#guardrails" data-route="guardrails"><span class="feature-number">02 / AI SYSTEMS</span><span class="feature-icon">◇</span><h3>Guardrails & behavior</h3><p>Review owner-reported prompt injection, policy drift, and unexpected agent behavior signals.</p><span class="feature-link">Review policy signals <b>→</b></span></a>
+            <a class="feature-card" href="#incidents" data-route="incidents"><span class="feature-number">03 / RESPONSE</span><span class="feature-icon">↗</span><h3>Incident review</h3><p>See signal source, severity, and review state. Automated containment is not enabled here.</p><span class="feature-link">Open incident queue <b>→</b></span></a>
+          </div>
+          <div class="landing-footer"><span>BUILT FOR EXPLICIT CONSENT AND LEAST PRIVILEGE</span><button id="landing-about" class="text-button" type="button">Read prototype boundaries ↗</button></div>
+        </section>
+
+        <section class="route-page" id="page-overview" data-page="overview" hidden>
 
         <section class="page-intro">
           <div>
@@ -143,6 +175,47 @@
         </div>
 
         <footer class="page-footer"><span>CYBERBULL <b>·</b> DEFENSIVE OPERATIONS PROTOTYPE</span><span id="last-updated">Awaiting first sync</span><span>LOCAL POLICY SIMULATION <b>·</b> v0.1</span></footer>
+        </section>
+
+        <section class="route-page inner-route" id="page-incidents" data-page="incidents" hidden>
+          <div class="page-intro"><div><p class="eyebrow">EVENT REVIEW <span>·</span> <span class="route-data-label">DEMO DATA</span></p><h1>Incident queue</h1><p class="intro-copy">Review summarized signals and acknowledge items that have been checked.</p></div><button class="primary-button" id="incidents-simulate" type="button">＋ Add demo signal</button></div>
+          <div class="boundary-banner"><span class="banner-mark">i</span><div><strong>Owner review is the default.</strong><span>Signal classification is not proof of an attack. False positives and missed detections remain possible.</span></div></div>
+          <section class="panel route-table-panel"><div class="panel-heading"><div><p class="eyebrow">SIGNAL REGISTER</p><h2>Recent events</h2></div><span id="route-event-count" class="subtle-count">—</span></div><div class="incident-table-wrap"><table class="incident-table"><thead><tr><th>EVENT</th><th>SOURCE</th><th>SEVERITY</th><th>POLICY RESPONSE</th><th>STATE</th><th></th></tr></thead><tbody id="route-event-rows"></tbody></table></div></section>
+        </section>
+
+        <section class="route-page inner-route" id="page-guardrails" data-page="guardrails" hidden>
+          <div class="page-intro"><div><p class="eyebrow">AI SAFETY <span>·</span> POLICY MONITORING</p><h1>Guardrails & behavior</h1><p class="intro-copy">Track configured policy signals and unusual agent behavior through an explicitly installed SDK or gateway.</p></div><span class="key-status">OWNER REVIEW</span></div>
+          <div class="boundary-banner"><span class="banner-mark">i</span><div><strong>Signals require an authorized AI integration.</strong><span>Cyberbull cannot inspect an agent or determine guardrail health without approved telemetry. Detection can be incomplete.</span></div></div>
+          <div class="route-columns"><section class="panel"><div class="panel-heading"><div><p class="eyebrow">CONFIGURED CONTROLS</p><h2>Policy checks</h2></div><span id="route-guardrail-count" class="subtle-count"></span></div><div id="route-guardrail-list" class="guardrail-list"></div><div class="panel-note">● Changes here are local demo state. They do not change a connected model’s policy.</div></section><section class="panel explainer-panel"><p class="eyebrow">WHAT THE SDK CAN REPORT</p><h2>Behavior signals</h2><div class="detail-list"><div><b>01</b><span><strong>Guardrail drift</strong><small>Unexpected policy version or configuration change.</small></span></div><div><b>02</b><span><strong>Prompt injection indicators</strong><small>Owner-evaluated policy signal; raw prompts are not sent.</small></span></div><div><b>03</b><span><strong>Unexpected tool use</strong><small>Requires the AI application to instrument approved tool metadata.</small></span></div></div><a class="secondary-link" href="#connectors" data-route="connectors">View AI SDK setup <span>→</span></a></section></div>
+        </section>
+
+        <section class="route-page inner-route" id="page-devices" data-page="devices" hidden>
+          <div class="page-intro"><div><p class="eyebrow">ENDPOINT SECURITY <span>·</span> LOCAL-FIRST</p><h1>Device checks</h1><p class="intro-copy">Run supported checks on devices you own or are authorized to manage.</p></div><span class="key-status">3 PLATFORMS</span></div>
+          <div class="device-route-grid"><article class="panel platform-card"><div class="platform-head"><span class="platform-icon">W</span><span class="status-chip ready">AVAILABLE</span></div><p class="eyebrow">WINDOWS</p><h2>Microsoft Defender</h2><p>Starts a Defender quick scan on the Windows PC where the script runs. Cyberbull receives a summary and count only.</p><a class="primary-button" href="/downloads/Invoke-CyberbullDefenderQuickScan.ps1" download>Download scan reporter <span>↓</span></a><button class="text-button" id="device-help-windows" type="button">Permission and data details →</button></article><article class="panel platform-card future-card"><div class="platform-head"><span class="platform-icon">A</span><span class="status-chip planned">PLANNED</span></div><p class="eyebrow">ANDROID</p><h2>Selected-file checks</h2><p>A future companion can scan files you select and report supported posture signals. Android sandboxing prevents scanning other apps’ private data.</p><span class="muted-label">No Android app or scanner is connected.</span></article><article class="panel platform-card future-card"><div class="platform-head"><span class="platform-icon">i</span><span class="status-chip planned">PLANNED</span></div><p class="eyebrow">IOS / IPADOS</p><h2>Posture or MDM</h2><p>A future connector can use owner-authorized device posture or MDM data. A regular app cannot scan other apps’ private files.</p><span class="muted-label">No MDM provider is connected.</span></article></div>
+          <div class="boundary-banner"><span class="banner-mark">i</span><div><strong>Checks execute locally where possible.</strong><span>Keep the connector token in the current PowerShell process or trusted server environment. Never put it in the dashboard or a public ZIP.</span></div></div>
+        </section>
+
+        <section class="route-page inner-route" id="page-connectors" data-page="connectors" hidden>
+          <div class="page-intro"><div><p class="eyebrow">DATA SOURCES <span>·</span> AUTHORIZED ONLY</p><h1>Connectors</h1><p class="intro-copy">Each source is separately installed or authorized. No connector can see a device or service by default.</p></div><span class="key-status">LEAST PRIVILEGE</span></div>
+          <div class="connector-grid"><article class="panel connector-card"><span class="connector-icon">AI</span><span class="status-chip sdk-ready">SDK AVAILABLE</span><h2>AI application</h2><p>TypeScript helper submits a fixed signal code from the application server. It does not send prompts or completions.</p><a href="https://github.com/hironbiswas57-droid/cyberbull/blob/main/connectors/ai-sdk.ts" target="_blank" rel="noreferrer">View SDK source ↗</a></article><article class="panel connector-card"><span class="connector-icon">W</span><span class="status-chip sdk-ready">LOCAL SCRIPT</span><h2>Windows Defender</h2><p>Local quick scan summary over authenticated HTTPS when configured. No file contents or paths are uploaded.</p><a href="/downloads/Invoke-CyberbullDefenderQuickScan.ps1" download>Download reporter ↓</a></article><article class="panel connector-card"><span class="connector-icon">GH</span><span class="status-chip planned">PLANNED</span><h2>Git provider</h2><p>Future option: selected-repository read-only metadata and integrity signals.</p><span class="muted-label">Needs owner authorization and scoped app.</span></article><article class="panel connector-card"><span class="connector-icon">EM</span><span class="status-chip planned">PLANNED</span><h2>Email signals</h2><p>Future option: limited provider verdicts or delivery metadata to flag phishing patterns.</p><span class="muted-label">No mailbox access or message bodies today.</span></article><article class="panel connector-card"><span class="connector-icon">NET</span><span class="status-chip planned">PLANNED</span><h2>Network telemetry</h2><p>Future owner-managed metadata collector. No traffic decryption or payload capture.</p><span class="muted-label">Never expose SMB to the public internet.</span></article></div>
+        </section>
+
+        <section class="route-page inner-route" id="page-surfaces" data-page="surfaces" hidden>
+          <div class="page-intro"><div><p class="eyebrow">SYSTEM MAP <span>·</span> COVERAGE BOUNDARY</p><h1>Protected surfaces</h1><p class="intro-copy">Review what is represented in the workspace and the authorization needed before a source can contribute live data.</p></div></div>
+          <div class="boundary-banner"><span class="banner-mark">i</span><div><strong>Listed surfaces are not automatically protected.</strong><span>Only explicitly installed or authorized connectors can provide signals; the demo inventory is illustrative.</span></div></div>
+          <section class="panel"><div class="panel-heading"><div><p class="eyebrow">WORKSPACE INVENTORY</p><h2>Monitored surfaces</h2></div><span id="route-surface-count" class="subtle-count">—</span></div><div id="route-asset-list" class="surface-grid"></div></section>
+        </section>
+
+        <section class="route-page inner-route" id="page-audit" data-page="audit" hidden>
+          <div class="page-intro"><div><p class="eyebrow">ACCOUNTABILITY <span>·</span> EVENT HISTORY</p><h1>Audit log</h1><p class="intro-copy">Authenticated ingestion and operator acknowledgements are recorded by the backend.</p></div><button class="quiet-button" id="audit-refresh" type="button">↻ <span>Refresh log</span></button></div>
+          <div class="boundary-banner"><span class="banner-mark">i</span><div><strong id="audit-status-title">Demo mode has no server audit records.</strong><span id="audit-status-copy">Connect with an operator token to view backend audit entries. Event retention depends on the configured storage.</span></div></div>
+          <section class="panel"><div class="panel-heading"><div><p class="eyebrow">RECENT ACTIVITY</p><h2>Recorded actions</h2></div></div><div id="audit-list" class="audit-list"><div class="empty-state">Connect to an authorized backend to read the audit log.</div></div></section>
+        </section>
+
+        <section class="route-page inner-route" id="page-settings" data-page="settings" hidden>
+          <div class="page-intro"><div><p class="eyebrow">WORKSPACE <span>·</span> CONFIGURATION</p><h1>Settings</h1><p class="intro-copy">Manage this page session and review the current data boundary.</p></div></div>
+          <div class="route-columns"><section class="panel setting-panel"><p class="eyebrow">OPERATOR SESSION</p><h2>Backend access</h2><p>Operator token is held in page memory only and cleared when you lock the session or reload.</p><button class="primary-button" id="settings-access" type="button">Configure operator access →</button><div class="setting-value"><span>API endpoint</span><code id="settings-api">Local demo</code></div></section><section class="panel setting-panel"><p class="eyebrow">PRIVACY BOUNDARY</p><h2>Data handling</h2><ul class="simple-list"><li>Raw prompts, message bodies, files, and credentials are not accepted by the event API.</li><li>Connector tokens belong in backend or local process environments.</li><li>Live event storage needs a documented retention and deletion policy.</li><li>Notifications and automatic containment are not connected.</li></ul><button class="text-button" id="settings-about" type="button">Review prototype boundaries ↗</button></section></div>
+        </section>
       </main>
     </div>
 
